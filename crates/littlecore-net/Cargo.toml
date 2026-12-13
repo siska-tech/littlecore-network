@@ -1,0 +1,21 @@
+[package]
+name = "littlecore-net"
+description = "Allocation-free IPv4 network layer (Ethernet, ARP, IPv4 without fragments, ICMP echo, UDP, checksum)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["ipv4", "arp", "udp", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-wire = { workspace = true }
+
+[lints]
+workspace = true

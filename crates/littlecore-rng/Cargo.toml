@@ -1,0 +1,23 @@
+[package]
+name = "littlecore-rng"
+description = "QualifiedRng contract, SP 800-90B health tests and a test-only deterministic RNG. Ships no DRBG or entropy source yet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["rng", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[features]
+# Deterministic, fixed-seed generator for tests and simulators ONLY. It never
+# implements QualifiedRng. Product images must not enable this feature.
+test-rng = []
+
+[lints]
+workspace = true

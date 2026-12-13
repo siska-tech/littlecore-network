@@ -1,0 +1,20 @@
+[package]
+name = "littlecore-uri"
+description = "Borrowing RFC 3986 URI parser with normalization, reference resolution and a separate destination policy layer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["uri", "url", "rfc3986", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "parser-implementations", "network-programming"]
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Stable (see CRATES.md).
+[dependencies]
+littlecore-wire = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,28 @@
+LittleCore-Network
+Copyright (c) 2026 Siska-Tech Lab.
+Licensed under MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE).
+
+This software contains material derived from the following work.
+
+KotoOS (https://github.com/siska-tech/KotoOS)
+Copyright (c) 2026 Siska-Tech Lab. Licensed under MIT OR Apache-2.0.
+Source: branch release/v0.3.0-alpha, commit d67632b, src/koto-core/src/.
+- littlecore-json: decoder state machine, event and error model rewritten
+  from json.rs (JsonDecoder); test vectors marked "KotoOS" in
+  tests/decode.rs ported from its unit tests.
+- littlecore-der: SPKI extraction path generalized from fetch.rs
+  (extract_certificate_spki_der, der_take); the KotoOS minimal SPKI vector in
+  tests/x509.rs.
+- littlecore-uri: policy module (Origin, canonical rules, request-target
+  fragment rule, IP class filter) generalized from fetch.rs, with the ported
+  origin tests.
+
+RFC 3986 (IETF Trust)
+The section 5.4 resolution examples and section 5.2.4 dot-segment examples in
+littlecore-uri tests are taken from RFC 3986. Code components are licensed
+under the Revised BSD License.
+
+Test data
+crates/littlecore-der/tests/data/*.der were generated with OpenSSL 3.5.7 from
+throw-away keys that were deleted after generation. They contain no
+third-party content.

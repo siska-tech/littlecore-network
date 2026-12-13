@@ -1,0 +1,21 @@
+[package]
+name = "littlecore-netsim"
+description = "Deterministic transport simulator for LittleCore-Network protocol tests (test-only randomness)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["simulation", "testing", "no-std"]
+categories = ["no-std::no-alloc", "development-tools::testing"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (test support) (see CRATES.md).
+[dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+
+[lints]
+workspace = true

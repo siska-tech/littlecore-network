@@ -1,0 +1,35 @@
+[package]
+name = "littlecore-stack"
+description = "Synchronous composition of the LittleCore-Network IPv4, TCP, DNS and DHCP crates into a fixed-capacity stack."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["tcp-ip", "network-stack", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-rng = { workspace = true }
+littlecore-wire = { workspace = true }
+littlecore-net = { workspace = true }
+littlecore-tcp = { workspace = true }
+littlecore-dns = { workspace = true }
+littlecore-dhcp = { workspace = true }
+
+[dev-dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+littlecore-netsim = { workspace = true }
+littlecore-tcp = { workspace = true, features = ["test-rng"] }
+
+[features]
+# Test-only entry points that accept DeterministicRng. Never enable in products.
+test-rng = ["littlecore-rng/test-rng", "littlecore-tcp/test-rng", "littlecore-dns/test-rng", "littlecore-dhcp/test-rng"]
+
+[lints]
+workspace = true

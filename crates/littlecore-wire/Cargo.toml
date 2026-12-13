@@ -1,0 +1,18 @@
+[package]
+name = "littlecore-wire"
+description = "Checked byte cursor and minimal endian codec (no_std, no alloc, no unsafe)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["no-std", "parser", "embedded", "codec"]
+categories = ["no-std::no-alloc", "embedded", "encoding"]
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Stable (see CRATES.md).
+
+[lints]
+workspace = true

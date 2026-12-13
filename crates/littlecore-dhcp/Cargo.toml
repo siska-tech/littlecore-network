@@ -1,0 +1,30 @@
+[package]
+name = "littlecore-dhcp"
+description = "Allocation-free DHCPv4 client (RFC 2131/2132): strict message codec, lease, renew and rebind."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["dhcp", "dhcpv4", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-wire = { workspace = true }
+littlecore-rng = { workspace = true }
+littlecore-net = { workspace = true }
+
+[dev-dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+
+[features]
+# Test-only entry points that accept DeterministicRng. Never enable in products.
+test-rng = ["littlecore-rng/test-rng"]
+
+[lints]
+workspace = true

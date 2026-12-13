@@ -1,0 +1,24 @@
+[package]
+name = "littlecore-json"
+description = "Bounded, allocation-free, incremental RFC 8259 JSON decoder, field selector and fixed-capacity encoder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["json", "no-std", "embedded", "streaming", "parser"]
+categories = ["no-std::no-alloc", "embedded", "parser-implementations", "encoding"]
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Stable (see CRATES.md).
+[features]
+# Encoder::number_f64 via core::fmt (links the core float formatter).
+core-float-format = []
+
+[dev-dependencies]
+littlecore-netsim = { workspace = true }
+
+[lints]
+workspace = true

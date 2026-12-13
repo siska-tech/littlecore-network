@@ -1,0 +1,57 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/littlecore-wire",
+    "crates/littlecore-json",
+    "crates/littlecore-der",
+    "crates/littlecore-uri",
+    "crates/littlecore-rng",
+    "crates/littlecore-netsim",
+    "crates/littlecore-net",
+    "crates/littlecore-tcp",
+    "crates/littlecore-dns",
+    "crates/littlecore-dhcp",
+    "crates/littlecore-stack",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/siska-tech/littlecore-network"
+authors = ["Siska-Tech Lab."]
+
+[workspace.dependencies]
+littlecore-wire = { path = "crates/littlecore-wire", version = "0.1.0" }
+littlecore-json = { path = "crates/littlecore-json", version = "0.1.0" }
+littlecore-der = { path = "crates/littlecore-der", version = "0.1.0" }
+littlecore-uri = { path = "crates/littlecore-uri", version = "0.1.0" }
+littlecore-rng = { path = "crates/littlecore-rng", version = "0.1.0" }
+littlecore-netsim = { path = "crates/littlecore-netsim" }
+littlecore-net = { path = "crates/littlecore-net", version = "0.1.0" }
+littlecore-tcp = { path = "crates/littlecore-tcp", version = "0.1.0" }
+littlecore-dns = { path = "crates/littlecore-dns", version = "0.1.0" }
+littlecore-dhcp = { path = "crates/littlecore-dhcp", version = "0.1.0" }
+littlecore-stack = { path = "crates/littlecore-stack", version = "0.1.0" }
+
+# Crate contract: no unsafe code and no panicking constructs in library code.
+# Tests may unwrap or index (clippy.toml).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = "fat"
+panic = "abort"
