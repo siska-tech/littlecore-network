@@ -588,3 +588,545 @@ mod v5 {
         assert!(!r.s.is_connected());
     }
 }
+
+// ---- LN5: one-pass filter check and the minimal subscriber ----
+
+/// The level-based filter check of LN4, kept as the reference.
+fn check_filter_ref(f: &str) -> bool {
+    if f.is_empty() || f.len() > 65_535 || f.contains('\0') {
+        return false;
+    }
+    let mut levels = f.split('/').peekable();
+    while let Some(level) = levels.next() {
+        let last = levels.peek().is_none();
+        let ok = match level {
+            "+" => true,
+            "#" => last,
+            l => !l.contains(['+', '#']),
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
+}
+
+#[test]
+fn one_pass_filter_check_agrees_with_the_level_reference() {
+    // Every string of length 0..=7 over the significant alphabet.
+    let alphabet = ['a', '/', '+', '#', '\0'];
+    let mut n = 0usize;
+    for len in 0..=7u32 {
+        for mut k in 0..5usize.pow(len) {
+            let mut f = std::string::String::new();
+            for _ in 0..len {
+                f.push(alphabet[k % 5]);
+                k /= 5;
+            }
+            assert_eq!(topic::check_filter(&f).is_ok(), check_filter_ref(&f), "{f:?}");
+            n += 1;
+        }
+    }
+    assert_eq!(n, 97_656);
+    let long = "a".repeat(65_536);
+    assert!(topic::check_filter(&long).is_err());
+    assert!(topic::check_filter(&long[1..]).is_ok());
+    assert!(topic::check_filter("日本/+/語/#").is_ok());
+}
+
+use crate::lite::{LiteConnect, LiteEvent, LiteOutbox, LiteReader, Subscriber};
+
+/// Subscriber + LiteReader + buffers, driven against a Pipe.
+struct Lite {
+    s: Subscriber,
+    r: LiteReader,
+    rx: [u8; 64],
+    tx: [u8; 128],
+    pipe: Pipe,
+    now: Instant,
+}
+
+impl Lite {
+    fn new(piece: usize) -> Self {
+        Self { s: Subscriber::new(), r: LiteReader::new(), rx: [0; 64], tx: [0; 128], pipe: Pipe::new(piece), now: Instant(1000) }
+    }
+    fn with<T>(&mut self, f: impl FnOnce(&mut Subscriber, Instant, &mut LiteOutbox<'_>) -> T) -> T {
+        let mut out = LiteOutbox::new(&mut self.tx);
+        let r = f(&mut self.s, self.now, &mut out);
+        assert!(out.flush(&mut self.pipe).unwrap());
+        r
+    }
+    fn pump(&mut self, server: &[u8]) -> Result<Vec<std::string::String>, MqttError> {
+        self.pipe.feed(server);
+        let mut events = Vec::new();
+        loop {
+            let Some(frame) = self.r.next(&mut self.pipe, &mut self.rx)? else { return Ok(events) };
+            events.push(std::format!("{:?}", self.s.handle(frame)?));
+        }
+    }
+    fn lite_cfg() -> LiteConnect<'static> {
+        LiteConnect { client_id: "lcn1", keep_alive_s: 10, clean_session: true, username: None, password: None }
+    }
+    fn connected() -> Self {
+        let mut l = Self::new(64);
+        l.with(|s, now, out| s.connect(now, &Self::lite_cfg(), Timing::default(), out)).unwrap();
+        l.pipe.sent();
+        assert_eq!(l.pump(&connack(false, 0)).unwrap(), ["Connected { session_present: false }"]);
+        l
+    }
+}
+
+#[test]
+fn lite_writes_the_same_bytes_as_the_full_encoder() {
+    for (user, pass, clean, ka) in [(None, None, true, 10), (Some("u"), None, false, 0), (Some("user"), Some(&b"pw"[..]), true, 65_535)] {
+        let lc = LiteConnect { client_id: "lcn1", keep_alive_s: ka, clean_session: clean, username: user, password: pass };
+        let mut full = cfg(clean);
+        full.keep_alive_s = ka;
+        full.username = user;
+        full.password = pass;
+        let mut b = [0u8; 128];
+        let n = codec::connect(&full, &mut b).unwrap();
+        let mut l = Lite::new(64);
+        l.with(|s, now, out| s.connect(now, &lc, Timing::default(), out)).unwrap();
+        assert_eq!(l.pipe.tx, b[..n]);
+        l.pipe.sent();
+        l.pump(&connack(false, 0)).unwrap();
+        let filters = ["a/+", "#", "x/y/z"];
+        let pid = l.with(|s, now, out| s.subscribe(now, &filters, out)).unwrap();
+        let opts: Vec<(&str, SubOptions)> = filters.iter().map(|f| (*f, SubOptions::qos(QoS::AtMostOnce))).collect();
+        let n = codec::subscribe(Version::V3, pid, &opts, crate::codec::MAX_REMAINING + 5, &mut b).unwrap();
+        assert_eq!(l.pipe.tx, b[..n]);
+    }
+    // Same argument rules as the full encoder.
+    let mut l = Lite::new(64);
+    let bad = LiteConnect { username: None, password: Some(b"p"), ..Lite::lite_cfg() };
+    assert_eq!(l.with(|s, now, out| s.connect(now, &bad, Timing::default(), out)), Err(MqttError::InvalidArgument));
+    let bad = LiteConnect { client_id: "", clean_session: false, ..Lite::lite_cfg() };
+    assert_eq!(l.with(|s, now, out| s.connect(now, &bad, Timing::default(), out)), Err(MqttError::InvalidArgument));
+}
+
+#[test]
+fn lite_receives_qos0_and_refuses_everything_else() {
+    for piece in [1, 2, 5, 64] {
+        let mut l = Lite::new(piece);
+        l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+        let mut wire = connack(true, 0);
+        wire.extend(publish("t/1", 0, 0, b"one", false));
+        let mut retained = publish("t/2", 0, 0, b"", false);
+        retained[0] |= 1;
+        wire.extend(retained);
+        wire.extend(pkt(0xd0, &[]));
+        assert_eq!(
+            l.pump(&wire).unwrap(),
+            [
+                "Connected { session_present: true }",
+                "Message { topic: \"t/1\", payload: [111, 110, 101], retain: false }",
+                "Message { topic: \"t/2\", payload: [], retain: true }",
+                "Pong"
+            ],
+            "piece {piece}"
+        );
+        // Oversized QoS 0 is skipped and the stream stays framed.
+        let mut wire = publish("big", 0, 0, &[9u8; 300], false);
+        wire.extend(publish("t", 0, 0, b"after", false));
+        let ev = l.pump(&wire).unwrap();
+        assert_eq!(ev[0], "Oversized { total: 305 }", "piece {piece}");
+        assert_eq!(ev.len(), 2);
+    }
+    // Protocol errors are fatal and leave the client disconnected.
+    let fatal: [(Vec<u8>, MqttError); 11] = [
+        (publish("t", 1, 1, b"x", false), MqttError::ProtocolError),
+        (publish("t", 2, 1, b"x", false), MqttError::ProtocolError),
+        (publish("a/+", 0, 0, b"x", false), MqttError::Malformed),
+        (publish("", 0, 0, b"x", false), MqttError::Malformed),
+        (pkt(0x30, &[0, 2, 0xc3, 0x28]), MqttError::Malformed),
+        (pkt(0x30, &[0, 9, b'a']), MqttError::Malformed),
+        (publish("t", 0, 0, b"x", true), MqttError::ProtocolError),
+        (ack(0x40, 1), MqttError::ProtocolError),
+        (connack(false, 0), MqttError::ProtocolError),
+        (pkt(0xd0, &[0]), MqttError::Malformed),
+        (pkt(0x90, &[0, 1, 0]), MqttError::ProtocolError),
+    ];
+    for (wire, e) in fatal {
+        let mut l = Lite::connected();
+        assert_eq!(l.pump(&wire), Err(e), "{wire:?}");
+        assert!(!l.s.is_connected());
+    }
+    // Oversized non-PUBLISH and oversized QoS 1 are fatal.
+    let mut l = Lite::connected();
+    let mut huge = std::vec![0x90];
+    huge.extend(varint(100));
+    huge.extend([0u8; 100]);
+    assert_eq!(l.pump(&huge), Err(MqttError::PacketTooLarge));
+    let mut l = Lite::connected();
+    assert_eq!(l.pump(&publish("t", 1, 1, &[0u8; 100], false)), Err(MqttError::ProtocolError));
+    // Non-minimal and over-long remaining lengths.
+    for wire in [std::vec![0x30, 0x80, 0x00], std::vec![0x30, 0xff, 0xff, 0xff, 0xff, 0x01]] {
+        let mut l = Lite::connected();
+        assert_eq!(l.pump(&wire), Err(MqttError::Malformed), "{wire:?}");
+    }
+}
+
+#[test]
+fn lite_connack_and_suback_rules() {
+    for (code, sp, want) in [(1u8, false, Err(MqttError::Refused(1))), (5, false, Err(MqttError::Refused(5))), (6, false, Err(MqttError::Malformed)), (1, true, Err(MqttError::Malformed)), (0, true, Ok(()))] {
+        let mut l = Lite::new(64);
+        l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+        assert_eq!(l.pump(&connack(sp, code)).map(|_| ()), want, "code {code}");
+    }
+    let mut l = Lite::new(64);
+    l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+    assert_eq!(l.pump(&pkt(0x20, &[2, 0])), Err(MqttError::Malformed));
+    // Not connected yet: SUBSCRIBE refused, PUBLISH a protocol error.
+    let mut l = Lite::new(64);
+    assert_eq!(l.with(|s, now, out| s.subscribe(now, &["a"], out)), Err(MqttError::NotConnected));
+    l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+    assert_eq!(l.pump(&publish("t", 0, 0, b"x", false)), Err(MqttError::ProtocolError));
+
+    let mut l = Lite::connected();
+    assert_eq!(l.with(|s, now, out| s.subscribe(now, &[], out)), Err(MqttError::InvalidArgument));
+    assert_eq!(l.with(|s, now, out| s.subscribe(now, &["a/#/b"], out)), Err(MqttError::InvalidTopic));
+    let pid = l.with(|s, now, out| s.subscribe(now, &["a", "b"], out)).unwrap();
+    assert_eq!(l.with(|s, now, out| s.subscribe(now, &["c"], out)), Err(MqttError::InflightFull));
+    let p = pid.to_be_bytes();
+    assert_eq!(l.pump(&pkt(0x90, &[p[0], p[1], 0, 0x80])).unwrap(), [std::format!("Subscribed {{ pid: {pid}, granted: 1 }}")]);
+    // Unsolicited SUBACK; then wrong identifier, count, QoS 1 grant, bad code.
+    assert_eq!(l.pump(&pkt(0x90, &[p[0], p[1], 0])), Err(MqttError::ProtocolError));
+    for body in [[0u8, 99, 0, 0].as_slice(), &[0, 0, 0], &[0, 0, 0, 1], &[0, 0, 0, 3]] {
+        let mut l = Lite::connected();
+        let pid = l.with(|s, now, out| s.subscribe(now, &["a", "b"], out)).unwrap();
+        let mut b = body.to_vec();
+        if b[1] != 99 {
+            b[..2].copy_from_slice(&pid.to_be_bytes());
+        }
+        if b.len() == 3 {
+            b.push(0);
+            b.push(0);
+        }
+        assert!(l.pump(&pkt(0x90, &b)).is_err(), "{b:?}");
+        assert!(!l.s.is_connected());
+    }
+}
+
+#[test]
+fn lite_keepalive_timeouts_and_outbox() {
+    // CONNACK timeout.
+    let mut l = Lite::new(64);
+    l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+    assert_eq!(l.s.poll_at(), Some(Instant(16_000)));
+    l.now = Instant(15_999);
+    l.with(|s, now, out| s.poll(now, out)).unwrap();
+    l.now = Instant(16_000);
+    assert_eq!(l.with(|s, now, out| s.poll(now, out)), Err(MqttError::TimedOut));
+    assert_eq!(l.s.poll_at(), None);
+    // PINGREQ after the keep-alive, PINGRESP clears, missing PINGRESP fails.
+    let mut l = Lite::connected();
+    l.pipe.sent();
+    assert_eq!(l.s.poll_at(), Some(Instant(11_000)));
+    l.now = Instant(11_000);
+    l.with(|s, now, out| s.poll(now, out)).unwrap();
+    assert_eq!(l.pipe.sent(), [(0xc0, Vec::new())]);
+    assert_eq!(l.s.poll_at(), Some(Instant(26_000)));
+    assert_eq!(l.pump(&pkt(0xd0, &[])).unwrap(), ["Pong"]);
+    assert_eq!(l.s.poll_at(), Some(Instant(21_000)));
+    l.now = Instant(21_000);
+    l.with(|s, now, out| s.poll(now, out)).unwrap();
+    l.now = Instant(36_000);
+    assert_eq!(l.with(|s, now, out| s.poll(now, out)), Err(MqttError::KeepAliveTimeout));
+    assert!(!l.s.is_connected());
+    // Reconnect after loss; DISCONNECT ends the connection.
+    l.r.clear();
+    l.with(|s, now, out| s.connect(now, &Lite::lite_cfg(), Timing::default(), out)).unwrap();
+    l.pump(&connack(false, 0)).unwrap();
+    l.pipe.sent();
+    l.with(|s, _, out| s.disconnect(out)).unwrap();
+    assert_eq!(l.pipe.sent(), [(0xe0, Vec::new())]);
+    assert_eq!(l.with(|s, _, out| s.disconnect(out)), Err(MqttError::NotConnected));
+    // Outbox: Busy behind unsent bytes (not fatal), PacketTooLarge when alone.
+    let mut tx = [0u8; 20];
+    let mut out = LiteOutbox::new(&mut tx);
+    let mut s = Subscriber::new();
+    s.connect(Instant(0), &Lite::lite_cfg(), Timing::default(), &mut out).unwrap();
+    assert_eq!(out.pending(), 18);
+    s.connection_lost();
+    assert_eq!(s.connect(Instant(0), &Lite::lite_cfg(), Timing::default(), &mut out), Err(MqttError::Busy));
+    out.clear();
+    assert_eq!(out.pending(), 0);
+    let long = LiteConnect { client_id: "a-much-longer-client-id", ..Lite::lite_cfg() };
+    assert_eq!(s.connect(Instant(0), &long, Timing::default(), &mut out), Err(MqttError::PacketTooLarge));
+    assert_eq!(out.pending(), 0, "nothing committed on failure");
+}
+
+/// LiteReader frames exactly as PacketReader does (whole frames equal,
+/// oversized frames equal in header and length, errors together) for
+/// random streams and read sizes.
+#[test]
+fn lite_reader_agrees_with_packet_reader() {
+    let mut rng = DeterministicRng::from_seed(5);
+    let seeds: [Vec<u8>; 6] = [connack(false, 0), publish("a/b", 0, 0, b"pay", false), publish("x", 0, 0, &[1u8; 90], false), pkt(0x90, &[0, 1, 0]), pkt(0xd0, &[]), std::vec![0x30, 0x80, 0x01]];
+    let mut agree = 0;
+    for _ in 0..20_000usize {
+        let mut n = [0u8; 8];
+        littlecore_rng::Randomness::try_fill(&mut rng, &mut n).unwrap();
+        let mut wire = Vec::new();
+        for k in 0..(1 + n[0] % 4) {
+            wire.extend_from_slice(&seeds[usize::from(n[usize::from(k) + 1]) % seeds.len()]);
+        }
+        if n[5] & 1 == 0 {
+            let pos = usize::from(n[6]) % wire.len();
+            wire[pos] ^= n[7] | 1;
+        }
+        let piece = 1 + usize::from(n[5] >> 1) % 9;
+        let (mut a, mut b) = (Pipe::new(piece), Pipe::new(piece));
+        a.feed(&wire);
+        b.feed(&wire);
+        let (mut ra, mut rb) = (PacketReader::new(), LiteReader::new());
+        let (mut xa, mut xb) = ([0u8; 64], [0u8; 64]);
+        let mut fa = Vec::new();
+        let ea = loop {
+            match ra.next(&mut a, &mut xa) {
+                Ok(Some(Frame::Whole { header, body })) => fa.push((header, body.to_vec(), 0u32)),
+                Ok(Some(Frame::Oversized { header, total, .. })) => fa.push((header, Vec::new(), total)),
+                Ok(None) => break None,
+                Err(e) => break Some(e),
+            }
+        };
+        let mut fb = Vec::new();
+        let eb = loop {
+            match rb.next(&mut b, &mut xb) {
+                Ok(Some(Frame::Whole { header, body })) => fb.push((header, body.to_vec(), 0u32)),
+                Ok(Some(Frame::Oversized { header, total, .. })) => fb.push((header, Vec::new(), total)),
+                Ok(None) => break None,
+                Err(e) => break Some(e),
+            }
+        };
+        // Allowed difference: an oversized PUBLISH is reported by LiteReader
+        // as soon as its length is known, by PacketReader once its receive
+        // buffer is full (for the topic prefix); at the end of the input the
+        // lite reader may therefore be one frame ahead.
+        if eb.is_none() && ea.is_none() && fb.len() == fa.len() + 1 && matches!(fb.last(), Some((h, _, t)) if h & 0xf0 == 0x30 && *t > 0) {
+            fb.pop();
+        }
+        assert_eq!(fa, fb, "{wire:?} piece {piece}");
+        assert_eq!(ea.is_some(), eb.is_some(), "{wire:?} piece {piece}: {ea:?} {eb:?}");
+        agree += 1;
+    }
+    assert_eq!(agree, 20_000);
+}
+
+/// Every PUBLISH the minimal client accepts is accepted by the full decoder
+/// with the same topic, payload and retain flag; every other accepted packet
+/// decodes too. Random mutations of valid packets.
+#[test]
+fn lite_accepts_only_what_the_full_decoder_accepts() {
+    let mut rng = DeterministicRng::from_seed(11);
+    let seeds: [Vec<u8>; 4] = [publish("a/b", 0, 0, b"pay", false), pkt(0xd0, &[]), publish("t", 0, 0, b"", false), pkt(0x90, &[0, 1, 0])];
+    let (mut acc, mut rej) = (0, 0);
+    for i in 0..30_000usize {
+        let mut n = [0u8; 6];
+        littlecore_rng::Randomness::try_fill(&mut rng, &mut n).unwrap();
+        let mut w = seeds[i % seeds.len()].clone();
+        let pos = usize::from(n[0]) % w.len();
+        w[pos] ^= n[1];
+        if n[2] & 3 == 0 {
+            w.truncate(usize::from(n[3]) % (w.len() + 1));
+        }
+        let mut l = Lite::connected();
+        if i % seeds.len() == 3 {
+            l.with(|s, now, out| s.subscribe(now, &["a"], out)).unwrap();
+        }
+        let r = l.pump(&w);
+        // Re-frame independently and decode with the full decoder.
+        let mut p = Pipe::new(64);
+        p.feed(&w);
+        let mut rx = [0u8; 64];
+        let full = PacketReader::new().next(&mut p, &mut rx).ok().flatten();
+        match (r, full) {
+            (Ok(ev), Some(Frame::Whole { header, body })) if !ev.is_empty() => {
+                let d = codec::decode(Version::V3, header, body).unwrap_or_else(|e| panic!("{w:?}: lite {ev:?}, full {e:?}"));
+                if let Packet::Publish { header: h, payload, .. } = d {
+                    assert_eq!(ev[0], std::format!("{:?}", LiteEvent::Message { topic: h.topic, payload, retain: h.retain }));
+                }
+                acc += 1;
+            }
+            _ => rej += 1,
+        }
+    }
+    assert!(acc > 1_000 && rej > 1_000, "{acc} {rej}");
+}
+
+// ------------------------------------------------------- LN6 plaintext erasure
+
+fn publish0(topic: &str, payload: &[u8]) -> Vec<u8> {
+    let mut body = s(topic);
+    body.extend_from_slice(payload);
+    pkt(0x30, &body)
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}
+
+/// Stream that accepts at most `cap` bytes per write and would block on
+/// every other write (the first one goes through).
+struct Trickle {
+    cap: usize,
+    tx: Vec<u8>,
+    blocked: bool,
+}
+
+impl NbStream for Trickle {
+    fn read(&mut self, _: &mut [u8]) -> Result<usize, IoError> {
+        Err(IoError::WouldBlock)
+    }
+    fn write(&mut self, data: &[u8]) -> Result<usize, IoError> {
+        self.blocked = !self.blocked;
+        if self.blocked {
+            return Err(IoError::WouldBlock);
+        }
+        let n = data.len().min(self.cap);
+        self.tx.extend_from_slice(&data[..n]);
+        Ok(n)
+    }
+    fn close(&mut self) {}
+}
+
+#[test]
+fn readers_scrub_handled_packets_and_keep_the_stream() {
+    let mut wire = publish0("t", b"AAAAsecret1");
+    wire.extend(publish0("t", b"BBBBsecret2"));
+    wire.extend(publish0("t", b"CCCCsecret3"));
+    for piece in [1usize, 7, 64] {
+        // PacketReader
+        let mut pipe = Pipe::new(piece);
+        pipe.feed(&wire);
+        // 0xee: stale bytes of an earlier session, never in `wire`.
+        let mut rx = [0xeeu8; 48];
+        let mut rd = PacketReader::new();
+        let mut seen = Vec::new();
+        while seen.len() < 3 {
+            if let Some(Frame::Whole { body, .. }) = rd.next(&mut pipe, &mut rx).unwrap() {
+                seen.push(body[3..].to_vec());
+            } else {
+                continue;
+            }
+            rd.scrub(&mut rx);
+            for p in &seen {
+                assert!(!contains(&rx, p), "piece {piece}: handled payload left in rx");
+            }
+            assert!(!rx.contains(&0xee), "piece {piece}: stale bytes left in rx");
+        }
+        assert_eq!(seen, [b"AAAAsecret1".to_vec(), b"BBBBsecret2".to_vec(), b"CCCCsecret3".to_vec()]);
+        // Mid-packet wipe: the partial packet is erased too.
+        pipe.feed(&wire[..9]);
+        assert!(rd.next(&mut pipe, &mut rx).unwrap().is_none());
+        assert!(rx.iter().any(|&b| b != 0));
+        rd.wipe(&mut rx);
+        assert!(rx.iter().all(|&b| b == 0));
+        assert_eq!(rd.buffered(), 0);
+        // LiteReader
+        let mut pipe = Pipe::new(piece);
+        pipe.feed(&wire);
+        let mut rx = [0u8; 48];
+        let mut rd = LiteReader::new();
+        let mut seen = Vec::new();
+        while seen.len() < 3 {
+            if let Some(Frame::Whole { body, .. }) = rd.next(&mut pipe, &mut rx).unwrap() {
+                seen.push(body[3..].to_vec());
+            } else {
+                continue;
+            }
+            rd.scrub(&mut rx);
+            assert!(rx.iter().all(|&b| b == 0), "piece {piece}: lite rx holds only a partial packet, none here");
+        }
+        assert_eq!(seen[2], b"CCCCsecret3");
+        // Mid-packet: scrub keeps the partial packet, wipe drops it.
+        let mut pipe = Pipe::new(5);
+        pipe.feed(&wire[..7]);
+        let mut rd = LiteReader::new();
+        assert!(rd.next(&mut pipe, &mut rx).unwrap().is_none());
+        rx[40] = 0xee;
+        rd.scrub(&mut rx);
+        assert_eq!(&rx[..7], &wire[..7]);
+        assert_eq!(rx[40], 0);
+        pipe.feed(&wire[7..publish0("t", b"AAAAsecret1").len()]);
+        assert!(matches!(rd.next(&mut pipe, &mut rx).unwrap(), Some(Frame::Whole { .. })), "stream position kept");
+        rd.wipe(&mut rx);
+        assert!(rx.iter().all(|&b| b == 0));
+    }
+}
+
+#[test]
+fn outboxes_scrub_written_credentials() {
+    let secret = b"p4ssw0rd-p4ssw0rd";
+    // Written bytes are scrubbed.
+    let mut buf = [0u8; 64];
+    {
+        let mut out = Outbox::new(&mut buf);
+        out.push(|b| {
+            b[..secret.len()].copy_from_slice(secret);
+            Ok(secret.len())
+        })
+        .unwrap();
+        let mut t = Trickle { cap: 5, tx: Vec::new(), blocked: true };
+        while !out.flush(&mut t).unwrap() {}
+        out.scrub();
+    }
+    assert!(buf.iter().all(|&b| b == 0), "written bytes scrubbed");
+    let mut buf = [0u8; 64];
+    {
+        let mut out = Outbox::new(&mut buf);
+        out.push(|b| {
+            b[..secret.len()].copy_from_slice(secret);
+            Ok(secret.len())
+        })
+        .unwrap();
+        let mut t = Trickle { cap: 5, tx: Vec::new(), blocked: true };
+        assert!(!out.flush(&mut t).unwrap(), "one write, then blocked");
+        assert_eq!(t.tx.len(), 5);
+        out.scrub();
+        assert_eq!(out.pending(), secret.len() - t.tx.len(), "waiting bytes kept");
+        while !out.flush(&mut t).unwrap() {}
+        assert_eq!(t.tx, secret);
+        // A shorter packet reuses the front; the stale tail of the long one
+        // is free space and is scrubbed, the waiting packet is kept.
+        out.push(|b| {
+            b[..3].copy_from_slice(b"abc");
+            Ok(3)
+        })
+        .unwrap();
+        out.scrub();
+        assert_eq!(out.pending(), 3);
+    }
+    assert_eq!(&buf[..3], b"abc");
+    assert!(buf[3..].iter().all(|&b| b == 0), "written credentials scrubbed");
+    let c = LiteConnect { client_id: "c", keep_alive_s: 10, clean_session: true, username: Some("u"), password: Some(secret) };
+    let mut buf = [0u8; 64];
+    {
+        let mut out = LiteOutbox::new(&mut buf);
+        Subscriber::new().connect(Instant(0), &c, Timing::default(), &mut out).unwrap();
+        let mut t = Trickle { cap: 3, tx: Vec::new(), blocked: true };
+        while !out.flush(&mut t).unwrap() {}
+        out.scrub();
+    }
+    assert!(buf.iter().all(|&b| b == 0), "lite: written CONNECT scrubbed");
+    let mut buf = [0u8; 64];
+    {
+        let mut out = LiteOutbox::new(&mut buf);
+        let mut sub = Subscriber::new();
+        sub.connect(Instant(0), &c, Timing::default(), &mut out).unwrap();
+        let mut t = Trickle { cap: 3, tx: Vec::new(), blocked: true };
+        while !out.flush(&mut t).unwrap() {}
+        assert!(contains(&t.tx, secret));
+        assert!(out.pending() == 0);
+        // CONNACK, then a SUBSCRIBE waits in the outbox over the old bytes.
+        assert!(sub.handle(Frame::Whole { header: 0x20, body: &[0, 0] }).is_ok());
+        sub.subscribe(Instant(0), &["a"], &mut out).unwrap();
+        let waiting = out.pending();
+        assert!(waiting > 0);
+        out.scrub();
+        assert_eq!(out.pending(), waiting);
+    }
+    assert!(!contains(&buf, secret), "lite: CONNECT password scrubbed");
+    assert!(buf[20..].iter().all(|&b| b == 0), "lite: free tail scrubbed");
+}

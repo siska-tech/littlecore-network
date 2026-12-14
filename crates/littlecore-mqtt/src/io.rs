@@ -63,6 +63,27 @@ impl PacketReader {
         *self = Self::new();
     }
 
+    /// LN6: zero every byte of `rx` outside the bytes not yet returned
+    /// (packets already handled, stale bytes left by compaction). The stream
+    /// position is kept: call it after handling each frame.
+    pub fn scrub(&self, rx: &mut [u8]) {
+        let end = self.end.min(rx.len());
+        let live = self.start.saturating_add(self.consumed).min(end);
+        if let Some(done) = rx.get_mut(..live) {
+            done.fill(0);
+        }
+        if let Some(stale) = rx.get_mut(end..) {
+            stale.fill(0);
+        }
+    }
+
+    /// LN6: zero `rx` and drop buffered bytes (after a disconnect or a
+    /// failure; the stream position is lost).
+    pub fn wipe(&mut self, rx: &mut [u8]) {
+        rx.fill(0);
+        self.clear();
+    }
+
     /// Bytes buffered but not yet returned.
     pub fn buffered(&self) -> usize {
         self.end.saturating_sub(self.start).saturating_sub(self.consumed)
@@ -175,6 +196,20 @@ impl<'b> Outbox<'b> {
         })?;
         self.end = self.end.saturating_add(n).min(self.buf.len());
         Ok(())
+    }
+
+    /// LN6: zero the bytes already written to the stream (and the free
+    /// tail); waiting bytes are kept. CONNECT credentials and PUBLISH
+    /// payloads otherwise stay in the buffer until overwritten.
+    pub fn scrub(&mut self) {
+        let end = self.end.min(self.buf.len());
+        let start = self.start.min(end);
+        if let Some(sent) = self.buf.get_mut(..start) {
+            sent.fill(0);
+        }
+        if let Some(free) = self.buf.get_mut(end..) {
+            free.fill(0);
+        }
     }
 
     /// Write as much as the stream takes. `Ok(true)` when empty.

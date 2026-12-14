@@ -15,21 +15,29 @@ pub(crate) fn check_topic_name_opt(t: Option<&str>) -> Result<(), MqttError> {
 }
 
 /// A topic filter: `+` occupies a whole level, `#` a whole last level.
+///
+/// One pass over the bytes (LN5: no `split`/`contains`, which pulled
+/// `memchr` into the minimal client); the level-based reference is kept in
+/// the tests and compared exhaustively.
 pub fn check_filter(f: &str) -> Result<(), MqttError> {
-    if f.is_empty() || f.len() > 65_535 || f.contains('\0') {
+    let b = f.as_bytes();
+    if b.is_empty() || b.len() > 65_535 {
         return Err(MqttError::InvalidTopic);
     }
-    let mut levels = f.split('/').peekable();
-    while let Some(level) = levels.next() {
-        let last = levels.peek().is_none();
-        let ok = match level {
-            "+" => true,
-            "#" => last,
-            l => !l.contains(['+', '#']),
+    let mut prev = b'/';
+    for (i, &c) in b.iter().enumerate() {
+        let next = b.get(i.wrapping_add(1)).copied();
+        let ok = match c {
+            0 => false,
+            // A wildcard is a whole level; `#` is also the last one.
+            b'+' => prev == b'/' && next.is_none_or(|n| n == b'/'),
+            b'#' => prev == b'/' && next.is_none(),
+            _ => true,
         };
         if !ok {
             return Err(MqttError::InvalidTopic);
         }
+        prev = c;
     }
     Ok(())
 }

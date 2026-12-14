@@ -18,6 +18,9 @@
 //!   directions with a fixed-capacity in-flight table and incoming QoS 2
 //!   dedupe table, SUBSCRIBE/UNSUBSCRIBE tracking, keep-alive with a
 //!   PINGRESP deadline, resend after reconnect (MQTT §4.4).
+//! * [`lite`] — [`Subscriber`]: a much smaller subscribe-only client at
+//!   QoS 0 (MQTT 3.1.1) that does not link the session tables or the
+//!   all-packet decoder (LN5).
 //! * [`topic`] — topic name/filter validation and matching.
 //! * [`Backoff`] — reconnect delay with jitter from a qualified RNG.
 //!
@@ -46,6 +49,7 @@
 
 pub mod codec;
 pub mod io;
+pub mod lite;
 pub mod session;
 pub mod topic;
 
@@ -53,6 +57,7 @@ use littlecore_rng::{QualifiedRng, Randomness};
 
 pub use codec::{Connect, SubOptions, Will};
 pub use io::{Frame, Outbox, PacketReader};
+pub use lite::{LiteConnect, LiteEvent, LiteOutbox, LiteReader, Subscriber};
 pub use session::{Event, Session, Timing};
 
 /// Quality of service.

@@ -331,3 +331,68 @@ fn json_body_streams_into_tinyjson() {
     assert_eq!(events.last().unwrap().0, littlecore_json::Event::EndDocument);
 }
 
+
+/// LN5: the tchar table agrees with the RFC 9110 definition for every byte.
+#[test]
+fn tchar_table_matches_its_definition() {
+    for b in 0..=255u8 {
+        let tchar = b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b);
+        assert_eq!(crate::response::is_tchar(b), tchar, "{b}");
+    }
+}
+
+/// LN6: `scrub` erases delivered body bytes without disturbing the
+/// exchange; `wipe` erases rx and the head (cookies) and tells whether the
+/// connection may be reused.
+#[test]
+fn scrub_and_wipe_erase_received_plaintext() {
+    // Body bytes 0xa5 do not occur in the head; rx starts with stale 0xa5
+    // (a previous response) that must be scrubbed too.
+    let mut wire = b"HTTP/1.1 200 OK\r\nSet-Cookie: s3cret\r\nContent-Length: 12\r\n\r\n".to_vec();
+    wire.extend_from_slice(&[0xa5; 12]);
+    for piece in [1usize, 5, 64] {
+        let mut head = [0u8; 128];
+        let mut rx = [0xa5u8; 32];
+        let mut x = Exchange::new(&mut head, Limits::default());
+        let mut s = script(&wire, piece, Err(IoError::WouldBlock));
+        while !x.send(Instant(0), &mut s, b"GET / HTTP/1.1\r\n\r\n", true).unwrap() {}
+        let mut got = Vec::new();
+        loop {
+            let ev = x.recv(Instant(0), &mut s, &mut rx).unwrap();
+            let end = ev == Event::End;
+            if let Event::Body(b) = ev {
+                got.extend_from_slice(b);
+            }
+            x.scrub(&mut rx);
+            // Delivered and stale body bytes are gone; only unread ones remain.
+            let left = rx.iter().filter(|&&b| b == 0xa5).count();
+            assert!(left <= 12 - got.len(), "piece {piece}: {left} body bytes left after {} delivered", got.len());
+            if end {
+                break;
+            }
+        }
+        assert_eq!(got, [0xa5; 12], "piece {piece}");
+        assert!(rx.iter().all(|&b| b == 0), "piece {piece}: rx scrubbed at the end");
+        assert_eq!(x.head().unwrap().header("set-cookie"), Some(&b"s3cret"[..]), "scrub keeps the head");
+        assert!(x.wipe(&mut rx), "completed keep-alive response: reusable");
+        assert!(x.head().is_none());
+        assert!(head.iter().all(|&b| b == 0), "piece {piece}: head buffer wiped");
+    }
+    // A failed exchange is wiped and stays ended.
+    let mut head = [0u8; 128];
+    let mut rx = [0u8; 32];
+    let mut x = Exchange::new(&mut head, Limits::default());
+    let mut s = script(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nSECR", 64, Err(IoError::Reset));
+    while !x.send(Instant(0), &mut s, b"GET / HTTP/1.1\r\n\r\n", true).unwrap() {}
+    let err = loop {
+        match x.recv(Instant(0), &mut s, &mut rx) {
+            Ok(_) => {}
+            Err(e) => break e,
+        }
+    };
+    assert!(!x.wipe(&mut rx));
+    assert!(rx.iter().all(|&b| b == 0));
+    assert_eq!(x.send(Instant(0), &mut s, b"GET", true), Err(err));
+    assert_eq!(x.reuse(), Err(HttpError::InvalidState));
+    assert!(head.iter().all(|&b| b == 0));
+}

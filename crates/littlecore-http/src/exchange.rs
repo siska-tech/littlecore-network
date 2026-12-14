@@ -64,6 +64,43 @@ impl<'h> Exchange<'h> {
         Ok(())
     }
 
+    /// LN6: zero every byte of `rx` that holds no unread response data
+    /// (body slices already returned, and stale bytes after the unread
+    /// ones). The exchange keeps going: call it after consuming each body
+    /// slice so that delivered plaintext does not stay in `rx`.
+    pub fn scrub(&self, rx: &mut [u8]) {
+        let end = self.end.min(rx.len());
+        let start = self.start.min(end);
+        if let Some(done) = rx.get_mut(..start) {
+            done.fill(0);
+        }
+        if let Some(stale) = rx.get_mut(end..) {
+            stale.fill(0);
+        }
+    }
+
+    /// LN6: erase all received plaintext: `rx` and the response head
+    /// buffer. Use it when a response completes or fails, or before the
+    /// connection is dropped. Returns true if the exchange could be reused
+    /// (completed, keep-alive, nothing unread); it is then ready for the
+    /// next request as after [`Exchange::reuse`]. Otherwise it is ended:
+    /// further calls fail with the earlier error, or
+    /// [`HttpError::InvalidState`].
+    pub fn wipe(&mut self, rx: &mut [u8]) -> bool {
+        rx.fill(0);
+        let reusable = self.phase == Phase::Done && self.dec.head().is_some_and(|h| h.keep_alive) && self.start == self.end;
+        self.dec.reset(false);
+        self.sent = 0;
+        self.start = 0;
+        self.end = 0;
+        self.phase = match self.phase {
+            _ if reusable => Phase::Sending,
+            Phase::Failed(e) => Phase::Failed(e),
+            _ => Phase::Failed(HttpError::InvalidState),
+        };
+        reusable
+    }
+
     /// The final response head (after [`Event::Head`]).
     pub fn head(&self) -> Option<Head<'_>> {
         self.dec.head()

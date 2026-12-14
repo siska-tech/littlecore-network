@@ -120,8 +120,27 @@ fn lines(raw: &[u8]) -> impl Iterator<Item = &[u8]> {
     raw.split(|&b| b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l)).filter(|l| !l.is_empty())
 }
 
-fn is_tchar(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
+/// RFC 9110 tchar as a 256-bit table (LN5: one lookup per byte instead of a
+/// search of the 15 symbols).
+// Evaluated at compile time: an out-of-range index or overflow fails the
+// build, it cannot panic at run time.
+#[allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+const TCHAR: [u32; 8] = {
+    let mut t = [0u32; 8];
+    let mut b = 0usize;
+    while b < 256 {
+        let c = b as u8;
+        let symbol = matches!(c, b'!' | b'#' | b'$' | b'%' | b'&' | b'\'' | b'*' | b'+' | b'-' | b'.' | b'^' | b'_' | b'`' | b'|' | b'~');
+        if c.is_ascii_alphanumeric() || symbol {
+            t[b / 32] |= 1 << (b % 32);
+        }
+        b += 1;
+    }
+    t
+};
+
+pub(crate) fn is_tchar(b: u8) -> bool {
+    TCHAR.get(usize::from(b >> 5)).is_some_and(|w| (w >> (b & 31)) & 1 == 1)
 }
 
 fn trim_ows(mut v: &[u8]) -> &[u8] {
@@ -234,9 +253,13 @@ impl<'h> ResponseDecoder<'h> {
                 State::Failed(e) => return Err(e),
                 State::Done => return Ok((i, Event::End)),
                 State::Head => {
-                    let Some(&b) = input.get(i) else { return Ok((i, Event::NeedMore)) };
-                    i = i.saturating_add(1);
-                    if self.push_head(b)? && self.finish_head()? {
+                    let rest = input.get(i..).unwrap_or(&[]);
+                    if rest.is_empty() {
+                        return Ok((i, Event::NeedMore));
+                    }
+                    let (n, end) = self.push_head_run(rest)?;
+                    i = i.saturating_add(n);
+                    if end && self.finish_head()? {
                         return Ok((i, Event::Head));
                     }
                 }
@@ -288,19 +311,48 @@ impl<'h> ResponseDecoder<'h> {
         if self.body > self.limits.max_body { Err(HttpError::BodyTooLarge) } else { Ok(()) }
     }
 
-    /// Append a head byte; true when the head ends (CRLF CRLF).
-    fn push_head(&mut self, b: u8) -> Result<bool, HttpError> {
-        let prev = self.len.checked_sub(1).and_then(|p| self.buf.get(p)).copied();
-        match (prev, b) {
-            (Some(b'\r'), b'\n') => {}
-            (Some(b'\r'), _) | (_, b'\n') => return Err(HttpError::BadHead),
-            _ => {}
+    /// Append head bytes from `rest` up to the end of the head (CRLF CRLF)
+    /// or of `rest`. Returns the bytes taken and whether the head ended.
+    ///
+    /// LN5: one pass with the last four bytes in a register, then one copy,
+    /// instead of a decoder step per byte. Same checks in the same order per
+    /// byte: bare CR or LF (`BadHead`), then room (`HeadTooLarge`).
+    fn push_head_run(&mut self, rest: &[u8]) -> Result<(usize, bool), HttpError> {
+        // The last (up to) three bytes already buffered, oldest first.
+        let held = self.buf.get(self.len.saturating_sub(3)..self.len).unwrap_or(&[]);
+        let mut w = held.iter().fold(0u32, |w, &b| (w << 8) | u32::from(b));
+        let mut have_prev = self.len > 0;
+        let room = self.buf.len().saturating_sub(self.len);
+        let mut n = 0usize;
+        let mut end = false;
+        for &b in rest {
+            let prev_cr = have_prev && w & 0xff == u32::from(b'\r');
+            if prev_cr != (b == b'\n') {
+                return Err(HttpError::BadHead);
+            }
+            if n >= room {
+                return Err(HttpError::HeadTooLarge);
+            }
+            n = n.saturating_add(1);
+            have_prev = true;
+            w = (w << 8) | u32::from(b);
+            if w == u32::from_be_bytes(*b"\r\n\r\n") {
+                end = true;
+                break;
+            }
         }
-        let slot = self.buf.get_mut(self.len).ok_or(HttpError::HeadTooLarge)?;
-        *slot = b;
-        self.len = self.len.saturating_add(1);
-        let tail = self.buf.get(self.len.saturating_sub(4)..self.len).unwrap_or(&[]);
-        Ok(tail == b"\r\n\r\n")
+        let start = self.len;
+        let stop = start.saturating_add(n);
+        let (Some(dst), Some(src)) = (self.buf.get_mut(start..stop), rest.get(..n)) else {
+            return Err(HttpError::HeadTooLarge);
+        };
+        // Element-wise: `copy_from_slice` keeps a length-mismatch panic the
+        // compiler cannot rule out (strict link).
+        for (d, s) in dst.iter_mut().zip(src) {
+            *d = *s;
+        }
+        self.len = stop;
+        Ok((n, end))
     }
 
     /// Parse a complete head. Returns false for an interim response that

@@ -10,6 +10,8 @@
 | session | `connection_lost`, `next_resend`, `republish`, `take_lost` | Redelivery with DUP after reconnect; the caller supplies the original payload |
 | io | `PacketReader::next(stream, rx)` | Zero-copy framing inside the caller's buffer; oversized PUBLISH packets are skipped as `Frame::Oversized` |
 | io | `Outbox` | Fixed transmit buffer flushed to a non-blocking stream |
+| io | `PacketReader::scrub(rx)`, `wipe(rx)`, `Outbox::scrub()` | Zero handled packets and stale bytes in `rx` (stream position kept), or all of `rx` after a disconnect; zero bytes already written (credentials, payloads) |
+| lite | `Subscriber`, `LiteReader`, `LiteOutbox` | Minimal 3.1.1 QoS 0 subscriber that links neither `Session` nor the general codec; the same `scrub` / `wipe` helpers |
 | codec | `connect`, `publish`, `ack`, `subscribe`, `unsubscribe`, `pingreq`, `disconnect`, `decode` | Strict encoder and decoder |
 | topic | `check_topic_name`, `check_filter`, `matches` | Wildcard and `$`-topic rules |
 | reconnect | `Backoff::next_delay_ms<R: QualifiedRng>` | Exponential backoff with jitter; product entry accepts only `QualifiedRng` |
@@ -19,5 +21,6 @@ Design contract:
 - Strict decoding: reserved flags, non-minimal variable-length integers, invalid UTF-8 or U+0000, packet identifier 0, disallowed or duplicate MQTT 5.0 properties are errors. MQTT 5.0 AUTH and topic aliases are reported as protocol errors.
 - Fixed capacity: a full in-flight table is an error; a full incoming QoS 2 table drops without acknowledging (redelivered after reconnect); a full outbox makes `handle` return `Busy` rather than dropping acknowledgements.
 - Without feature `v5` the MQTT 5.0 paths are not compiled.
+- Received and sent plaintext stays in the caller's buffers until overwritten unless the caller uses the `scrub` / `wipe` helpers.
 
 License: MIT OR Apache-2.0.
