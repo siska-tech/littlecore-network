@@ -12,6 +12,9 @@ members = [
     "crates/littlecore-dns",
     "crates/littlecore-dhcp",
     "crates/littlecore-stack",
+    "crates/littlecore-http",
+    "crates/littlecore-mqtt",
+    "crates/littlecore-sntp",
 ]
 
 [workspace.package]
@@ -34,6 +37,9 @@ littlecore-tcp = { path = "crates/littlecore-tcp", version = "0.1.0" }
 littlecore-dns = { path = "crates/littlecore-dns", version = "0.1.0" }
 littlecore-dhcp = { path = "crates/littlecore-dhcp", version = "0.1.0" }
 littlecore-stack = { path = "crates/littlecore-stack", version = "0.1.0" }
+littlecore-http = { path = "crates/littlecore-http", version = "0.1.0" }
+littlecore-mqtt = { path = "crates/littlecore-mqtt", version = "0.1.0" }
+littlecore-sntp = { path = "crates/littlecore-sntp", version = "0.1.0" }
 
 # Crate contract: no unsafe code and no panicking constructs in library code.
 # Tests may unwrap or index (clippy.toml).

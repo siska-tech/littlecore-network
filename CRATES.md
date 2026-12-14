@@ -19,9 +19,11 @@
 | littlecore-dns | TinyDNS | Experimental | Qualified (LN2); requires the unfinished production RNG |
 | littlecore-dhcp | TinyDHCP | Experimental | Qualified (LN2); requires the unfinished production RNG |
 | littlecore-stack | TinyStack | Experimental | Qualified (LN2); requires the unfinished production RNG |
-| — | TinyTLS, production DRBG, entropy sources | Unreleased | In development |
-| — | TinyHTTP, TinyMQTT, TinySNTP | Unreleased | Planned |
+| — | TinyTLS, production DRBG, entropy sources | Unreleased | Not audited; not published |
+| littlecore-http | TinyHTTP | Experimental | Qualified (LN4); versioned with littlecore-net |
+| littlecore-mqtt | TinyMQTT | Experimental | Qualified (LN4); requires the unfinished production RNG |
+| littlecore-sntp | TinySNTP | Experimental | Qualified (LN4); requires the unfinished production RNG; time is unauthenticated |
 
-littlecore-net has no randomness dependency of its own but is versioned with the stack it serves; it moves to Stable together with the RNG work.
+littlecore-net and littlecore-http have no randomness dependency of their own but is versioned with the stack it serves; it moves to Stable together with the RNG work.
 
 Known limitations of the Experimental network crates: IPv4 only, no IPv4 fragment reassembly, no TCP window scaling or SACK, no DHCP DECLINE/INFORM.

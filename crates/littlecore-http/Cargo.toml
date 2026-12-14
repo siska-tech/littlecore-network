@@ -1,0 +1,28 @@
+[package]
+name = "littlecore-http"
+description = "Allocation-free HTTP/1.1 client: request writer, strict incremental response decoder (Content-Length, chunked), borrowed body slices, NbStream driver."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["http", "client", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-net = { workspace = true }
+littlecore-uri = { workspace = true }
+littlecore-json = { workspace = true, optional = true }
+
+[features]
+default = []
+# Feed response bodies into the littlecore-json decoder.
+json = ["dep:littlecore-json"]
+
+[lints]
+workspace = true

@@ -1,0 +1,30 @@
+[package]
+name = "littlecore-sntp"
+description = "Allocation-free SNTPv4 client: strict response matching, kiss-o'-death, root-distance and round-trip bounds, confirmed steps, unauthenticated time estimate."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["sntp", "ntp", "time", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-wire = { workspace = true }
+littlecore-rng = { workspace = true }
+littlecore-net = { workspace = true }
+
+[dev-dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+
+[features]
+# Test-only entry points that accept DeterministicRng. Never enable in products.
+test-rng = ["littlecore-rng/test-rng"]
+
+[lints]
+workspace = true

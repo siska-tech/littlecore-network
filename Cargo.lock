@@ -29,10 +29,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "littlecore-http"
+version = "0.1.0"
+dependencies = [
+ "littlecore-json",
+ "littlecore-net",
+ "littlecore-uri",
+]
+
+[[package]]
 name = "littlecore-json"
 version = "0.1.0"
 dependencies = [
  "littlecore-netsim",
+]
+
+[[package]]
+name = "littlecore-mqtt"
+version = "0.1.0"
+dependencies = [
+ "littlecore-net",
+ "littlecore-rng",
 ]
 
 [[package]]
@@ -52,6 +69,15 @@ dependencies = [
 [[package]]
 name = "littlecore-rng"
 version = "0.1.0"
+
+[[package]]
+name = "littlecore-sntp"
+version = "0.1.0"
+dependencies = [
+ "littlecore-net",
+ "littlecore-rng",
+ "littlecore-wire",
+]
 
 [[package]]
 name = "littlecore-stack"

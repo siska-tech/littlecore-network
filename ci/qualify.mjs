@@ -19,7 +19,8 @@ function capture(program, ...args) {
 
 // Library crates a product may depend on. littlecore-netsim is test support.
 const product = ['littlecore-wire', 'littlecore-json', 'littlecore-der', 'littlecore-uri', 'littlecore-rng',
-  'littlecore-net', 'littlecore-tcp', 'littlecore-dns', 'littlecore-dhcp', 'littlecore-stack'];
+  'littlecore-net', 'littlecore-tcp', 'littlecore-dns', 'littlecore-dhcp', 'littlecore-stack',
+  'littlecore-http', 'littlecore-mqtt', 'littlecore-sntp'];
 const targets = ['thumbv6m-none-eabi', 'thumbv8m.main-none-eabi'];
 
 run('rustc', '-Vv');

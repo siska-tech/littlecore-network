@@ -1,0 +1,32 @@
+[package]
+name = "littlecore-mqtt"
+description = "Allocation-free MQTT 3.1.1 client (optional MQTT 5.0 subset): strict codec, zero-copy packet reader, QoS 0/1/2 session with fixed-capacity tables, keep-alive, reconnect backoff."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["mqtt", "iot", "no-std", "embedded"]
+categories = ["no-std::no-alloc", "embedded", "network-programming"]
+publish = false
+include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
+# Status: Experimental (see CRATES.md).
+[dependencies]
+littlecore-rng = { workspace = true }
+littlecore-net = { workspace = true }
+
+[dev-dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+
+[features]
+default = []
+# MQTT 5.0 (protocol level 5) in addition to 3.1.1.
+v5 = []
+# Test-only entry points that accept DeterministicRng. Never enable in products.
+test-rng = ["littlecore-rng/test-rng"]
+
+[lints]
+workspace = true
