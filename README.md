@@ -4,24 +4,32 @@ Resource-efficient, pure-Rust network protocol libraries for small microcontroll
 
 > **Staged publication.** This repository is published crate by crate as each part is completed. Parsers are **Stable**; the IPv4/TCP/DNS/DHCP/HTTP/MQTT/SNTP crates are **Experimental** because the production random-number generator (DRBG and assessed entropy source) is not finished. **Do not use the Experimental crates in products yet.** TLS is not published, so the HTTP and MQTT crates are published for plaintext transports only. See [CRATES.md](CRATES.md).
 
-| Crate | Status | Use |
-| --- | --- | --- |
-| [littlecore-wire](crates/littlecore-wire) | Stable | Checked byte cursor and endian codec |
-| [littlecore-json](crates/littlecore-json) | Stable | Incremental RFC 8259 JSON decoder, path selector, fixed-capacity encoder |
-| [littlecore-der](crates/littlecore-der) | Stable | Strict DER reader with SPKI and X.509 structure parsing (no trust decisions) |
-| [littlecore-uri](crates/littlecore-uri) | Stable | RFC 3986 parser, normalization, reference resolution, destination policy |
-| [littlecore-rng](crates/littlecore-rng) | Experimental | `QualifiedRng` type contract and SP 800-90B health tests (no DRBG yet) |
-| [littlecore-net](crates/littlecore-net) | Experimental | Ethernet, ARP, IPv4 (no fragments), ICMP echo, UDP |
-| [littlecore-tcp](crates/littlecore-tcp) | Experimental | RFC 9293 TCP state machine over caller-owned buffers |
-| [littlecore-dns](crates/littlecore-dns) | Experimental | DNS stub resolver (A records) with strict matching and rebinding protection |
-| [littlecore-dhcp](crates/littlecore-dhcp) | Experimental | DHCPv4 client (lease, renew, rebind) |
-| [littlecore-stack](crates/littlecore-stack) | Experimental | Fixed-capacity composition of the crates above |
-| [littlecore-http](crates/littlecore-http) | Experimental | HTTP/1.1 client: strict incremental response decoder, borrowed bodies |
-| [littlecore-mqtt](crates/littlecore-mqtt) | Experimental | MQTT 3.1.1 client (optional 5.0 subset), QoS 0/1/2 session |
-| [littlecore-sntp](crates/littlecore-sntp) | Experimental | SNTPv4 client with strict matching (unauthenticated time) |
-| [littlecore-netsim](crates/littlecore-netsim) | Test support | Deterministic transport simulator for tests (never a product dependency) |
+| Crate | Status | Published | Use |
+| --- | --- | --- | --- |
+| [littlecore-wire](crates/littlecore-wire) | Stable | [crates.io](https://crates.io/crates/littlecore-wire) · [docs](https://docs.rs/littlecore-wire) | Checked byte cursor and endian codec |
+| [littlecore-json](crates/littlecore-json) | Stable | [crates.io](https://crates.io/crates/littlecore-json) · [docs](https://docs.rs/littlecore-json) | Incremental RFC 8259 JSON decoder, path selector, fixed-capacity encoder |
+| [littlecore-der](crates/littlecore-der) | Stable | [crates.io](https://crates.io/crates/littlecore-der) · [docs](https://docs.rs/littlecore-der) | Strict DER reader with SPKI and X.509 structure parsing (no trust decisions) |
+| [littlecore-uri](crates/littlecore-uri) | Stable | [crates.io](https://crates.io/crates/littlecore-uri) · [docs](https://docs.rs/littlecore-uri) | RFC 3986 parser, normalization, reference resolution, destination policy |
+| [littlecore-rng](crates/littlecore-rng) | Experimental | repository only | `QualifiedRng` type contract and SP 800-90B health tests (no DRBG yet) |
+| [littlecore-net](crates/littlecore-net) | Experimental | [crates.io](https://crates.io/crates/littlecore-net) · [docs](https://docs.rs/littlecore-net) | Ethernet, ARP, IPv4 (no fragments), ICMP echo, UDP |
+| [littlecore-tcp](crates/littlecore-tcp) | Experimental | repository only | RFC 9293 TCP state machine over caller-owned buffers |
+| [littlecore-dns](crates/littlecore-dns) | Experimental | repository only | DNS stub resolver (A records) with strict matching and rebinding protection |
+| [littlecore-dhcp](crates/littlecore-dhcp) | Experimental | repository only | DHCPv4 client (lease, renew, rebind) |
+| [littlecore-stack](crates/littlecore-stack) | Experimental | repository only | Fixed-capacity composition of the crates above |
+| [littlecore-http](crates/littlecore-http) | Experimental | [crates.io](https://crates.io/crates/littlecore-http) · [docs](https://docs.rs/littlecore-http) | HTTP/1.1 client: strict incremental response decoder, borrowed bodies |
+| [littlecore-mqtt](crates/littlecore-mqtt) | Experimental | repository only | MQTT 3.1.1 client (optional 5.0 subset), QoS 0/1/2 session |
+| [littlecore-sntp](crates/littlecore-sntp) | Experimental | repository only | SNTPv4 client with strict matching (unauthenticated time) |
+| [littlecore-netsim](crates/littlecore-netsim) | Test support | repository only | Deterministic transport simulator for tests (never a product dependency) |
 
-The crates are not yet on crates.io. Use them from this repository:
+Six crates are on crates.io at 0.1.0: littlecore-wire, littlecore-json, littlecore-der, littlecore-uri (Stable) and littlecore-net, littlecore-http (Experimental — not for products). Each depends only on other littlecore crates and builds on its own:
+
+```toml
+[dependencies]
+littlecore-json = "0.1"
+littlecore-uri = "0.1"
+```
+
+Each crate's README gives usage, supported and unsupported features, and Flash/stack figures for RP2040 and RP2350 with their measurement conditions (static analysis; not measured on hardware). The remaining crates are used from this repository:
 
 ```sh
 cargo test --workspace --locked
@@ -37,6 +45,13 @@ The toolchain is pinned to Rust 1.99.0 (`rust-toolchain.toml`).
 - **Synchronous state machines.** Protocol crates expose `poll_at` / `process` / `dispatch` style APIs and take the current time as an argument.
 - **Randomness is a type distinction.** Product entry points (TCP ISN, ephemeral ports, DNS IDs, DHCP xid, SNTP nonces, MQTT reconnect jitter) require `QualifiedRng`, which is sealed and can only be built from an approved DRBG over an assessed entropy source. Deterministic test generators exist only behind the `test-rng` feature and are rejected by the type system elsewhere. Because no DRBG is shipped yet, a product build of the network crates cannot currently be constructed — by design.
 - **Cryptographic primitives are never implemented here.** Future TLS work will use RustCrypto.
+
+## Qualification
+
+Software qualification and product security qualification are separate:
+
+- **Software qualification: passed.** Unit, integration, differential and interoperability tests, fuzzing, link-time no-panic proofs and static Flash/stack bounds for thumbv6m and thumbv8m.
+- **Product security qualification: not granted.** The production DRBG and assessed entropy source are unfinished, no independent security audit has been done, and nothing has been qualified on real hardware. Product entry points that need randomness take `QualifiedRng`, which cannot be constructed yet; the `test-rng` generators are for tests only and are rejected by the type system elsewhere.
 
 ## Verification
 

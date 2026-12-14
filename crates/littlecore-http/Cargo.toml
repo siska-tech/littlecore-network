@@ -10,10 +10,9 @@ authors.workspace = true
 readme = "README.md"
 keywords = ["http", "client", "no-std", "embedded"]
 categories = ["no-std::no-alloc", "embedded", "network-programming"]
-publish = false
 include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
-# Status: Experimental (see CRATES.md).
+# Status: Experimental, published on crates.io (see CRATES.md).
 [dependencies]
 littlecore-net = { workspace = true }
 littlecore-uri = { workspace = true }
@@ -26,3 +25,6 @@ json = ["dep:littlecore-json"]
 
 [lints]
 workspace = true
+
+[package.metadata.docs.rs]
+all-features = true

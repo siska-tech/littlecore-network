@@ -10,7 +10,7 @@ authors.workspace = true
 readme = "README.md"
 keywords = ["json", "no-std", "embedded", "streaming", "parser"]
 categories = ["no-std::no-alloc", "embedded", "parser-implementations", "encoding"]
-include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 # Status: Stable (see CRATES.md).
 [features]
@@ -22,3 +22,6 @@ littlecore-netsim = { workspace = true }
 
 [lints]
 workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
