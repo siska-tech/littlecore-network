@@ -1,5 +1,9 @@
 # Changelog
 
+## TinyCYW43 (Experimental)
+
+- Add the CYW43439 driver, RP PIO/DMA transport, LittleCore stack adapter and Embassy network adapter. Supply firmware and board configuration separately.
+
 ## Experimental HMAC_DRBG (GitHub source)
 
 - Publish HMAC_DRBG with SHA-256 in littlecore-rng, with NIST test vectors and the sealed product randomness contract. No platform entropy source is approved.

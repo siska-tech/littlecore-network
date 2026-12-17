@@ -13,6 +13,8 @@
 | littlecore-der | TinyDER | Stable | [0.1.0](https://crates.io/crates/littlecore-der) | Qualified (LN1) |
 | littlecore-uri | TinyURI | Stable | [0.1.0](https://crates.io/crates/littlecore-uri) | Qualified (LN1) |
 | littlecore-rng | lcn-rng | Experimental | no | HMAC_DRBG and health tests. No entropy source approved for product use |
+| tinycyw43, tinycyw43-rp | TinyCYW43 | Experimental | no | Wi-Fi/controller transport and RP backend. Firmware supplied separately |
+| tinycyw43-lcn, tinycyw43-embassy-net | TinyCYW43 adapters | Experimental | no | Stack and Embassy network adapters |
 | littlecore-netsim | lcn-sim | Experimental (test support) | no | Test-only simulator; never a product dependency |
 | littlecore-net | TinyNet | Experimental | [0.1.0](https://crates.io/crates/littlecore-net) | Qualified (LN2) |
 | littlecore-tcp | TinyTCP | Experimental | no | Qualified (LN2); requires the unfinished production RNG |

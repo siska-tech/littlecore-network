@@ -1,0 +1,43 @@
+[package]
+name = "tinycyw43-rp"
+description = "PIO gSPI + DMA transport for TinyCYW43 on RP2040 / RP2350 (Pico W, Pico 2 W)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[features]
+# Register backend (exactly one, for the matching target).
+rp2040 = ["dep:rp-pac", "rp-pac/rp2040"]
+rp235x = ["dep:rp-pac", "rp-pac/rp235x"]
+
+[dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0" }
+rp-pac = { version = "=7.0.0", optional = true, default-features = false }
+
+[dev-dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0", features = ["mock"] }
+
+# Same contract as the core, except that `unsafe` is denied (not forbidden)
+# so that the hardware boundary (`hw.rs` callers in `engine.rs`, `rp.rs`)
+# can opt in, item by item, with a documented safety argument.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "warn"
+undocumented_unsafe_blocks = "deny"

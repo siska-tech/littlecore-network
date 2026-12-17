@@ -1,0 +1,33 @@
+[package]
+name = "tinycyw43-lcn"
+description = "Zero-copy glue between TinyCYW43's Wi-Fi data slots and a LittleCore-Network TinyStack."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[features]
+default = ["littlecore-stack"]
+# Helpers for `littlecore-stack::Stack` (the core glue is closure-based).
+littlecore-stack = ["dep:littlecore-stack", "dep:littlecore-rng", "dep:littlecore-net"]
+
+[dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0" }
+littlecore-stack = { path = "../littlecore-stack", version = "0.1.0", optional = true }
+littlecore-net = { path = "../littlecore-net", version = "0.1.0", optional = true }
+littlecore-rng = { path = "../littlecore-rng", version = "0.1.0", optional = true }
+
+[dev-dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0", features = ["mock"] }
+littlecore-stack = { path = "../littlecore-stack", version = "0.1.0", features = ["test-rng"] }
+littlecore-tcp = { path = "../littlecore-tcp", version = "0.1.0", features = ["test-rng"] }
+littlecore-rng = { path = "../littlecore-rng", version = "0.1.0", features = ["test-rng"] }
+littlecore-mqtt = { path = "../littlecore-mqtt", version = "0.1.0" }
+
+[lints]
+workspace = true

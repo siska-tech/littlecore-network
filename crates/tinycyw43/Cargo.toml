@@ -1,0 +1,24 @@
+[package]
+name = "tinycyw43"
+description = "Resource-efficient, executor-independent pure Rust host driver core for the Infineon CYW43439."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[features]
+# Virtual CYW43439 model for host tests, trace replay and fault injection.
+mock = []
+
+[dev-dependencies]
+# The crate itself with the virtual chip, for the integration tests.
+tinycyw43 = { path = ".", features = ["mock"] }
+proptest = { version = "=1.11.0", default-features = false, features = ["alloc", "no_std"] }
+
+[lints]
+workspace = true

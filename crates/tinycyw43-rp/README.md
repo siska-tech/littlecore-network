@@ -1,0 +1,3 @@
+# TinyCYW43 RP transport
+
+**Experimental.** PIO gSPI and DMA for RP2040 (Pico W) and RP2350 (Pico 2 W). Select exactly one of `rp2040` and `rp235x` for the corresponding ARM target. The transport uses fixed caller-owned buffers. Unsafe code is confined to the hardware adapter and DMA boundary in `rp.rs` and `engine.rs`. The caller must uphold exclusive PIO/DMA/GPIO ownership, provide valid memory for hardware access for the full transfer lifetime, and keep the DMA lease until a completion or proven quiescence. Each site describes its safety contract. Pico W was exercised in the integrated hardware campaign. Pico 2 W is HW-PENDING. Firmware is supplied separately. See [NOTICE](NOTICE.md).

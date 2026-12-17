@@ -1,0 +1,3 @@
+# Third-party notices
+
+Copyright (c) Embassy project contributors. Embassy `cyw43` 0.7.0 and d5005bd9089193995eeb568a33acc52b68b37bdb (MIT OR Apache-2.0) supplied protocol and register information for gSPI, SDPCM/CDC/BDC, scan and HCI; a test ports the patch-line decoder as an oracle. Embassy credits Infineon WHD (Apache-2.0) and cyw43-driver for upstream protocol knowledge. The host driver is independently implemented. No vendor firmware, NVRAM, CLM, WHD, cyw43-driver or BTstack source is included. [Embassy](https://github.com/embassy-rs/embassy) · [Infineon WHD](https://github.com/Infineon/wifi-host-driver)

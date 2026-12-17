@@ -1,0 +1,23 @@
+[package]
+name = "tinycyw43-embassy-net"
+description = "embassy-net-driver 0.2 Driver over TinyCYW43's Wi-Fi data slots (zero-copy tokens)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0" }
+# The driver trait embassy-net 0.9.1 (the TC0 baseline) consumes.
+embassy-net-driver = "=0.2.0"
+
+[dev-dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0", features = ["mock"] }
+
+[lints]
+workspace = true
