@@ -36,11 +36,11 @@ for (const flags of [[], ['--all-features']]) {
 for (const crate of product) {
   const tree = capture('cargo', 'tree', '-q', '-p', crate, '-e', 'normal,features', '--target', targets[0],
     '--prefix', 'none', '--locked', '--offline');
-  if (tree.includes('test-rng') || /^littlecore-netsim /m.test(tree)) {
+  if (tree.includes('test-rng') || /^(littlecore-netsim|nist-drbg-rs) /m.test(tree)) {
     console.error('FAIL ' + crate + ': test randomness reachable from a product build');
     process.exit(1);
   }
-  console.log('ok   ' + crate + ': no test-rng, no littlecore-netsim');
+  console.log('ok   ' + crate + ': no test-rng or verification dependencies');
 }
 
 for (const target of targets) {

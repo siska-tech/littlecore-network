@@ -26,3 +26,6 @@ Test data
 crates/littlecore-der/tests/data/*.der were generated with OpenSSL 3.5.7 from
 throw-away keys that were deleted after generation. They contain no
 third-party content.
+
+The littlecore-rng NIST DRBGVS fixtures are derived from the NIST CAVP
+DRBG test vector archive. Provenance is recorded in the fixture README.

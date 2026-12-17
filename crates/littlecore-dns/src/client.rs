@@ -182,7 +182,7 @@ impl<const NAME: usize, const ADDRS: usize> DnsClient<NAME, ADDRS> {
     pub fn start_with_test_rng(
         &mut self,
         name: &str,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), DnsError> {
         self.begin(name, rng)
     }

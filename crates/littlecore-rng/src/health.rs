@@ -1,14 +1,20 @@
-//! SP 800-90B §4.4 continuous health tests over 8-bit raw samples.
+//! SP 800-90B §4.4 continuous health tests over raw samples (8-bit, or
+//! binary samples with values 0 and 1).
 //!
 //! Both tests use a false-positive probability α = 2^-20. The Repetition
 //! Count Test cutoff is computed from the assessed min-entropy; the Adaptive
-//! Proportion Test cutoff (window 512, non-binary) must be supplied from the
-//! CRITBINOM formula in §4.4.2 for the source's assessed entropy.
+//! Proportion Test cutoff must be supplied from the CRITBINOM formula in
+//! §4.4.2 for the source's assessed entropy, with window 512 for non-binary
+//! and 1024 for binary sources.
 
-/// Samples examined by the startup test (SP 800-90B §4.3 requirement 12).
+use zeroize::Zeroize;
+
+/// Samples examined by the startup test (SP 800-90B §4.3 requirement 4).
 pub const STARTUP_SAMPLES: u32 = 1024;
 /// APT window for non-binary sources.
 pub const APT_WINDOW: u16 = 512;
+/// APT window for binary sources (§4.4.2).
+pub const APT_WINDOW_BINARY: u16 = 1024;
 
 /// A health test detected a failure, or a parameter was invalid.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -55,6 +61,10 @@ impl RepetitionCountTest {
         }
     }
 
+    pub(crate) const fn fresh(&self) -> Self {
+        Self { cutoff: self.cutoff, last: None, run: 0 }
+    }
+
     /// The computed cutoff.
     pub const fn cutoff(&self) -> u32 {
         self.cutoff
@@ -75,9 +85,18 @@ impl RepetitionCountTest {
     }
 }
 
-/// Adaptive Proportion Test (§4.4.2), window [`APT_WINDOW`].
+impl Zeroize for RepetitionCountTest {
+    fn zeroize(&mut self) {
+        self.last.zeroize();
+        self.run.zeroize();
+    }
+}
+
+/// Adaptive Proportion Test (§4.4.2), window [`APT_WINDOW`] or
+/// [`APT_WINDOW_BINARY`].
 #[derive(Clone, Copy, Debug)]
 pub struct AdaptiveProportionTest {
+    window: u16,
     cutoff: u16,
     reference: u8,
     seen: u16,
@@ -85,12 +104,22 @@ pub struct AdaptiveProportionTest {
 }
 
 impl AdaptiveProportionTest {
-    /// Test with a caller-supplied cutoff (1..=512).
+    /// Non-binary test with a caller-supplied cutoff (2..=512).
     pub const fn new(cutoff: u16) -> Result<Self, HealthError> {
-        if cutoff == 0 || cutoff > APT_WINDOW {
+        Self::with_window(cutoff, APT_WINDOW)
+    }
+
+    /// Test with an explicit window: [`APT_WINDOW`] (non-binary) or
+    /// [`APT_WINDOW_BINARY`]; cutoff 2..=window.
+    pub const fn with_window(cutoff: u16, window: u16) -> Result<Self, HealthError> {
+        if (window != APT_WINDOW && window != APT_WINDOW_BINARY) || cutoff < 2 || cutoff > window {
             return Err(HealthError::InvalidParameter);
         }
-        Ok(Self { cutoff, reference: 0, seen: 0, count: 0 })
+        Ok(Self { window, cutoff, reference: 0, seen: 0, count: 0 })
+    }
+
+    pub(crate) const fn fresh(&self) -> Self {
+        Self { window: self.window, cutoff: self.cutoff, reference: 0, seen: 0, count: 0 }
     }
 
     /// Examine one sample.
@@ -108,10 +137,18 @@ impl AdaptiveProportionTest {
             }
         }
         self.seen = self.seen.saturating_add(1);
-        if self.seen >= APT_WINDOW {
+        if self.seen >= self.window {
             self.seen = 0;
         }
         Ok(())
+    }
+}
+
+impl Zeroize for AdaptiveProportionTest {
+    fn zeroize(&mut self) {
+        self.reference.zeroize();
+        self.seen.zeroize();
+        self.count.zeroize();
     }
 }
 
@@ -127,6 +164,25 @@ mod tests {
         assert_eq!(rct_cutoff(8000), Some(4));
         assert_eq!(rct_cutoff(0), None);
         assert_eq!(rct_cutoff(8001), None);
+    }
+
+    #[test]
+    fn apt_binary_window_is_1024() {
+        assert!(AdaptiveProportionTest::with_window(1025, APT_WINDOW_BINARY).is_err());
+        assert!(AdaptiveProportionTest::with_window(600, 600).is_err());
+        assert!(AdaptiveProportionTest::with_window(513, APT_WINDOW).is_err());
+        // 0,1 alternating with reference 0: 512 zeros per 1024 window. Cutoff
+        // 513 never trips; a window boundary at 512 (the non-binary window)
+        // would restart the count and is not what this checks.
+        let mut t = AdaptiveProportionTest::with_window(513, APT_WINDOW_BINARY).unwrap();
+        for i in 0..10_000u32 {
+            assert!(t.feed((i % 2) as u8).is_ok());
+        }
+        // Cutoff 512 trips on the 512th zero of the first window, which is
+        // index 1022; a 512-sample window would have restarted the count.
+        let mut t = AdaptiveProportionTest::with_window(512, APT_WINDOW_BINARY).unwrap();
+        let tripped = (0..1024u32).position(|i| t.feed((i % 2) as u8).is_err());
+        assert_eq!(tripped, Some(1022));
     }
 
     #[test]

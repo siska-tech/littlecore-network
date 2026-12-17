@@ -1,5 +1,9 @@
 # Changelog
 
+## Experimental HMAC_DRBG (GitHub source)
+
+- Publish HMAC_DRBG with SHA-256 in littlecore-rng, with NIST test vectors and the sealed product randomness contract. No platform entropy source is approved.
+
 ## 0.1.0 — 2026-12-14 (crates.io)
 
 First crates.io release of six crates: littlecore-wire, littlecore-json, littlecore-der and littlecore-uri (Stable), and littlecore-net and littlecore-http (Experimental — not for products). The other crates stay in this repository only (`publish = false`). TLS, the production DRBG and entropy sources are not published.

@@ -182,7 +182,7 @@ impl Backoff {
 
     /// [`Backoff::next_delay_ms`] with the deterministic test generator.
     #[cfg(feature = "test-rng")]
-    pub fn next_delay_ms_with_test_rng(&mut self, rng: &mut littlecore_rng::test::DeterministicRng) -> Result<u32, MqttError> {
+    pub fn next_delay_ms_with_test_rng(&mut self, rng: &mut impl littlecore_rng::Randomness) -> Result<u32, MqttError> {
         self.next(rng)
     }
 

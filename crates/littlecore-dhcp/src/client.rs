@@ -215,7 +215,7 @@ impl<const DNS: usize> DhcpClient<DNS> {
     pub fn poll_with_test_rng(
         &mut self,
         now: Instant,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Option<DhcpEvent> {
         self.poll_inner(now, rng)
     }

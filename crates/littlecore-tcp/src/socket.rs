@@ -339,7 +339,7 @@ impl<'a, const OOO: usize> TcpSocket<'a, OOO> {
         cfg: &TcpConfig,
         local: Endpoint,
         remote: Endpoint,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), TcpError> {
         let iss = Self::draw_u32(rng)?;
         self.open_active(now, cfg, local, remote, iss)
@@ -350,7 +350,7 @@ impl<'a, const OOO: usize> TcpSocket<'a, OOO> {
     pub fn listen_with_test_rng(
         &mut self,
         local: Endpoint,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), TcpError> {
         let iss = Self::draw_u32(rng)?;
         self.open_passive(local, iss)

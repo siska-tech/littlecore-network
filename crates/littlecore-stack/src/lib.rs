@@ -307,7 +307,7 @@ impl<'a, const TCP: usize, const UDP: usize, const ARP: usize, const DNS: usize>
         now: Instant,
         h: usize,
         remote: Endpoint,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), StackError> {
         let port = self.ephemeral(rng)?;
         self.connect_inner(now, h, remote, port, |s, now, cfg, l, r| {
@@ -321,7 +321,7 @@ impl<'a, const TCP: usize, const UDP: usize, const ARP: usize, const DNS: usize>
         &mut self,
         h: usize,
         port: u16,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), StackError> {
         let s = self.tcp.get_mut(h).ok_or(StackError::BadHandle)?;
         s.listen_with_test_rng(Endpoint::new(Ipv4Addr::UNSPECIFIED, port), rng)
@@ -333,7 +333,7 @@ impl<'a, const TCP: usize, const UDP: usize, const ARP: usize, const DNS: usize>
     pub fn dns_query_with_test_rng(
         &mut self,
         name: &str,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
     ) -> Result<(), StackError> {
         self.dns
             .start_with_test_rng(name, rng)
@@ -462,7 +462,7 @@ impl<'a, const TCP: usize, const UDP: usize, const ARP: usize, const DNS: usize>
     pub fn transmit_with_test_rng(
         &mut self,
         now: Instant,
-        rng: &mut littlecore_rng::test::DeterministicRng,
+        rng: &mut impl littlecore_rng::Randomness,
         tx: &mut [u8],
     ) -> Option<usize> {
         if self.use_dhcp {

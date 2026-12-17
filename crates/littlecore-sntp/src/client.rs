@@ -217,7 +217,7 @@ impl SntpClient {
 
     /// [`SntpClient::start`] with the deterministic test generator.
     #[cfg(feature = "test-rng")]
-    pub fn start_with_test_rng(&mut self, rng: &mut littlecore_rng::test::DeterministicRng) -> Result<(), SntpError> {
+    pub fn start_with_test_rng(&mut self, rng: &mut impl littlecore_rng::Randomness) -> Result<(), SntpError> {
         self.begin(rng)
     }
 
