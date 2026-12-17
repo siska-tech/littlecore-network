@@ -26,7 +26,7 @@ Pure-Rust, allocation-free networking for small microcontrollers. The core libra
 | [tinyble](crates/tinyble) | Experimental | [0.1.0](https://crates.io/crates/tinyble/0.1.0) · [docs.rs](https://docs.rs/tinyble/0.1.0) | Basic Bluetooth LE host |
 | [tinycyw43-hci](crates/tinycyw43-hci) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-hci/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-hci/0.1.0) | Borrowed HCI port for TinyBLE |
 | [tinycyw43-bt-hci](crates/tinycyw43-bt-hci) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-bt-hci/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-bt-hci/0.1.0) | Transport for the Rust bt-hci ecosystem |
-| [littlecore-tls](crates/littlecore-tls) | Experimental | repository only | TLS 1.3 client with SPKI pin and constrained WebPKI profiles |
+| [littlecore-tls](crates/littlecore-tls) | Experimental | [0.1.0](https://crates.io/crates/littlecore-tls/0.1.0) · [docs.rs](https://docs.rs/littlecore-tls/0.1.0) | TLS 1.3 client with SPKI pin and constrained WebPKI profiles |
 | [littlecore-netsim](crates/littlecore-netsim) | Test support | repository only | Deterministic transport simulator for tests (never a product dependency) |
 
 The table lists the available registry versions. This example adds two stable parsers.
