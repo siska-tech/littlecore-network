@@ -1,5 +1,7 @@
 # littlecore-stack
 
+Run simulator-backed unit tests from the GitHub workspace. Cargo omits the path-only test fixture when it packages this crate.
+
 **Status: Experimental — not for products** (requires the unfinished production RNG). Fixed-capacity IPv4 stack composing `littlecore-net`, `littlecore-tcp`, `littlecore-dns` and `littlecore-dhcp`. It owns no frame or socket buffers: the driver hands in one received frame at a time and lends a transmit buffer. Every call returns immediately. `no_std`, no allocation, no `unsafe`.
 
 | API | Role |

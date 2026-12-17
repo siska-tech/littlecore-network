@@ -47,6 +47,10 @@ node ci/qualify.mjs   # Clippy, tests, ARM builds, test-RNG separation, docs
 
 The toolchain is pinned to Rust 1.99.0 (`rust-toolchain.toml`).
 
+## Transport security
+
+HTTP and MQTT over a plain TCP stream send application data in plaintext. Applications can supply an authenticated TLS stream through NbStream. The Experimental littlecore-tls crate provides a TLS 1.3 client and stream adapter. Product TLS startup requires an approved entropy source, which this workspace does not supply. See the [HTTP](crates/littlecore-http), [MQTT](crates/littlecore-mqtt) and [TLS](crates/littlecore-tls) READMEs.
+
 ## Design contract
 
 - **Panic avoidance.** The library lints deny explicit panic macros and unchecked unwraps. ARM link-time proofs apply to the measured development configurations. The public TinyTLS build uses registry RustCrypto dependencies and has no strict panic-free link proof. The JSON float parser is outside the measured configurations.

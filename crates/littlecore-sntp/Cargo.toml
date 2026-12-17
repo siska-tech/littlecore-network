@@ -10,7 +10,7 @@ authors.workspace = true
 readme = "README.md"
 keywords = ["sntp", "ntp", "time", "no-std", "embedded"]
 categories = ["no-std::no-alloc", "embedded", "network-programming"]
-publish = false
+publish = ["crates-io"]
 include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 # Status: Experimental (see CRATES.md).

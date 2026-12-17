@@ -16,7 +16,11 @@
 | topic | `check_topic_name`, `check_filter`, `matches` | Wildcard and `$`-topic rules |
 | reconnect | `Backoff::next_delay_ms<R: QualifiedRng>` | Exponential backoff with jitter; product entry accepts only `QualifiedRng` |
 
-Design contract:
+## Transport security
+
+MQTT over plain TCP sends credentials, topics and payloads in plaintext. For encrypted MQTT the application supplies an authenticated, already-established NbStream, such as the [Experimental littlecore-tls](https://docs.rs/littlecore-tls/0.1.0) stream adapter. This crate handles MQTT framing and sessions. The application owns the TLS handshake, peer identity verification and entropy source. The published workspace has no approved entropy source for product TLS startup.
+
+## Design contract
 
 - Strict decoding: reserved flags, non-minimal variable-length integers, invalid UTF-8 or U+0000, packet identifier 0, disallowed or duplicate MQTT 5.0 properties are errors. MQTT 5.0 AUTH and topic aliases are reported as protocol errors.
 - Fixed capacity: a full in-flight table is an error; a full incoming QoS 2 table drops without acknowledging (redelivered after reconnect); a full outbox makes `handle` return `Busy` rather than dropping acknowledgements.

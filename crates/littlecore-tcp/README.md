@@ -1,5 +1,7 @@
 # littlecore-tcp
 
+Run simulator-backed unit tests from the GitHub workspace. Cargo omits the path-only test fixture when it packages this crate.
+
 **Status: Experimental — not for products** (requires the unfinished production RNG). RFC 9293 TCP state machine. Socket buffers are owned by the caller and time is passed in; it never waits and has no futures. `no_std`, no allocation, no `unsafe`.
 
 | API | Role |

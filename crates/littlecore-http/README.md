@@ -48,7 +48,9 @@ loop {
 
 **Supported:** HTTP/1.1 GET/POST request heads, Content-Length, chunked and close-delimited bodies, interim 1xx, keep-alive reuse, a deadline-driven exchange over any `NbStream`, feature `json`.
 
-**Not supported:** TLS (not published: HTTPS needs a TLS stream you supply), HTTP/0.9 and 2, upgrades, content-coding decompression, pipelining, redirects, cookies, authentication.
+HTTP over a plain TCP stream sends headers and bodies in plaintext. For HTTPS the application supplies an authenticated, already-established TLS stream. The Experimental [littlecore-tls](https://docs.rs/littlecore-tls/0.1.0) stream adapter implements NbStream. TLS setup, peer identity verification and the entropy source remain application integration requirements. The published workspace has no approved entropy source for product TLS startup.
+
+**Unsupported HTTP features:** HTTP/0.9 and 2, upgrades, content-coding decompression, pipelining, redirects, cookies and authentication.
 
 ## Resources
 
