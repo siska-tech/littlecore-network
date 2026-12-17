@@ -8,6 +8,8 @@ Obtain the board-specific Wi-Fi firmware, CLM, NVRAM and optional Bluetooth patc
 
 ## Evidence
 
+Run the packaged host integration tests with `cargo test --locked --features mock`. The production build leaves `mock` disabled by default.
+
 Pico W integration at TinyCYW43 `e07bcc5` and TinyBLE `374c1fb` passed the seven measured Wi-Fi/BLE profiles and a 600 s soak. The broader LittleDOʳS HW0–HW10 campaign passed at the baseline and relevant Wi-Fi/BLE/soak paths were repeated following the bus sleep/wake change. Soak observations include 275/275 TCP, 272/275 UDP, 92/92 MQTT, 55/55 sleep/wake, zero bus faults and zero pool leaks. These measurements apply to that integration and its firmware configuration. Pico 2 W is HW-PENDING.
 
 Host and ARM verification applies to the tested builds and inputs. Firmware redistribution rights and product qualification are separate. See [NOTICE](NOTICE.md).

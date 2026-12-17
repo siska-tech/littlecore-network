@@ -3,7 +3,7 @@
 | Status | Meaning |
 | --- | --- |
 | **Stable** | Completed and qualified. API changes follow semver from 0.1.0. Published on crates.io. |
-| **Experimental** | Source is public for review and testing. Not for products; the API may change. `publish = false`, except littlecore-net and littlecore-http, which are on crates.io as Experimental (they have no randomness dependency). |
+| **Experimental** | Source is public for review and testing. Product use is pending and the API may change. Registry availability is listed for each crate. |
 | **Unreleased** | Not in this repository. Published only after it is completed and audited. |
 
 | Crate | Development name | Status | crates.io | Reason |
@@ -12,10 +12,14 @@
 | littlecore-json | TinyJSON | Stable | [0.1.0](https://crates.io/crates/littlecore-json) | Qualified (LN1) |
 | littlecore-der | TinyDER | Stable | [0.1.0](https://crates.io/crates/littlecore-der) | Qualified (LN1) |
 | littlecore-uri | TinyURI | Stable | [0.1.0](https://crates.io/crates/littlecore-uri) | Qualified (LN1) |
-| littlecore-rng | lcn-rng | Experimental | no | HMAC_DRBG and health tests. No entropy source approved for product use |
-| tinycyw43, tinycyw43-rp | TinyCYW43 | Experimental | no | Wi-Fi/controller transport and RP backend. Firmware supplied separately |
-| tinycyw43-lcn, tinycyw43-embassy-net | TinyCYW43 adapters | Experimental | no | Stack and Embassy network adapters |
-| tinyble, tinycyw43-hci, tinycyw43-bt-hci | TinyBLE and HCI adapters | Experimental | no | Basic LE communication. Product pairing and privacy pending |
+| littlecore-rng | lcn-rng | Experimental | [0.1.0](https://crates.io/crates/littlecore-rng/0.1.0) · [docs.rs](https://docs.rs/littlecore-rng/0.1.0) | HMAC_DRBG and health tests. No entropy source approved for product use |
+| tinycyw43 | TinyCYW43 | Experimental | [0.1.0](https://crates.io/crates/tinycyw43/0.1.0) · [docs.rs](https://docs.rs/tinycyw43/0.1.0) | Wi-Fi/controller core. Firmware supplied separately |
+| tinycyw43-rp | TinyCYW43 RP transport | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-rp/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-rp/0.1.0) | Pico W tested; Pico 2 W HW-PENDING |
+| tinycyw43-lcn | TinyCYW43 LittleCore adapter | Experimental | repository only | Registry publication requires littlecore-stack and its unpublished protocol dependencies |
+| tinycyw43-embassy-net | TinyCYW43 Embassy adapter | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-embassy-net/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-embassy-net/0.1.0) | Embassy network integration |
+| tinyble | TinyBLE | Experimental | [0.1.0](https://crates.io/crates/tinyble/0.1.0) · [docs.rs](https://docs.rs/tinyble/0.1.0) | Basic LE communication. Product pairing and privacy pending |
+| tinycyw43-hci | TinyCYW43 HCI port | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-hci/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-hci/0.1.0) | Optional TinyBLE integration |
+| tinycyw43-bt-hci | TinyCYW43 bt-hci adapter | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-bt-hci/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-bt-hci/0.1.0) | bt-hci 0.8 transport |
 | littlecore-netsim | lcn-sim | Experimental (test support) | no | Test-only simulator; never a product dependency |
 | littlecore-net | TinyNet | Experimental | [0.1.0](https://crates.io/crates/littlecore-net) | Qualified (LN2) |
 | littlecore-tcp | TinyTCP | Experimental | no | Qualified (LN2); requires the unfinished production RNG |
@@ -34,4 +38,4 @@ Known limitations of the Experimental network crates: IPv4 only, no IPv4 fragmen
 
 ## Qualification
 
-Development evidence covers tests, fuzzing, strict ARM links and resource measurements. The experimental RNG has open resource and dependency state-erasure limits. Product security qualification requires a reviewed entropy source and real-hardware evaluation.
+Development evidence covers tests, fuzzing, ARM builds and resource measurements for specific configurations. Strict panic-free linkage is unverified for the public TinyTLS dependency set. The experimental RNG has open resource and dependency state-erasure limits. Product security qualification requires a reviewed entropy source and real-hardware evaluation.
