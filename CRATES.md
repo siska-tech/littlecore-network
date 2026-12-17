@@ -22,7 +22,8 @@
 | littlecore-dns | TinyDNS | Experimental | no | Qualified (LN2); requires the unfinished production RNG |
 | littlecore-dhcp | TinyDHCP | Experimental | no | Qualified (LN2); requires the unfinished production RNG |
 | littlecore-stack | TinyStack | Experimental | no | Qualified (LN2); requires the unfinished production RNG |
-| — | TinyTLS, platform entropy sources | Unreleased | no | Not audited; not published |
+| littlecore-tls | TinyTLS | Experimental | no | TLS 1.3 client. Product startup requires qualified randomness |
+| — | Platform entropy sources | Unreleased | no | Product assessment pending |
 | littlecore-http | TinyHTTP | Experimental | [0.1.0](https://crates.io/crates/littlecore-http) | Qualified (LN4); versioned with littlecore-net |
 | littlecore-mqtt | TinyMQTT | Experimental | no | Qualified (LN4); requires the unfinished production RNG |
 | littlecore-sntp | TinySNTP | Experimental | no | Qualified (LN4); requires the unfinished production RNG; time is unauthenticated |

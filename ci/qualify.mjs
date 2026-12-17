@@ -21,7 +21,7 @@ function capture(program, ...args) {
 const product = ['littlecore-wire', 'littlecore-json', 'littlecore-der', 'littlecore-uri', 'littlecore-rng',
   'littlecore-net', 'littlecore-tcp', 'littlecore-dns', 'littlecore-dhcp', 'littlecore-stack',
   'littlecore-http', 'littlecore-mqtt', 'littlecore-sntp',
-  'tinycyw43', 'tinycyw43-lcn', 'tinycyw43-embassy-net', 'tinyble', 'tinycyw43-hci', 'tinycyw43-bt-hci'];
+  'tinycyw43', 'tinycyw43-lcn', 'tinycyw43-embassy-net', 'tinyble', 'tinycyw43-hci', 'tinycyw43-bt-hci', 'littlecore-tls'];
 const targets = ['thumbv6m-none-eabi', 'thumbv8m.main-none-eabi'];
 
 run('rustc', '-Vv');
@@ -49,6 +49,16 @@ for (const target of targets) for (const crate of product) {
 }
 
 for (const target of targets) {
+  const union = capture('cargo', 'tree', '-q', ...product.flatMap(crate => ['-p', crate]),
+    '-e', 'normal,features', '--target', target, '--prefix', 'none', '--locked', '--offline');
+  if (union.includes('test-rng') || /^(littlecore-netsim|nist-drbg-rs) /m.test(union)) {
+    console.error('FAIL product feature unification on ' + target);
+    process.exit(1);
+  }
+  for (const profile of ['nano', 'micro', 'standard']) {
+    run('cargo', 'build', '-p', 'littlecore-tls', '--release', '--no-default-features',
+      '--features', profile, '--target', target, '--locked', '--offline');
+  }
   const chip = target === targets[0] ? 'rp2040' : 'rp235x';
   run('cargo', 'build', '-p', 'tinycyw43-rp', '--features', chip, '--release', '--locked', '--offline', '--target', target);
   for (const crate of product) {

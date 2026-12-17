@@ -1,5 +1,9 @@
 # Changelog
 
+## TinyTLS (Experimental)
+
+- Add the TLS 1.3 client with pin and WebPKI trust profiles. TLS startup requires an approved `QualifiedRng`.
+
 ## TinyBLE (Experimental)
 
 - Add the LE host and the TinyCYW43 HCI adapters. The SMP state machine requires qualified randomness in library builds.

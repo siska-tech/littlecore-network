@@ -2,7 +2,7 @@
 
 Resource-efficient, pure-Rust network protocol libraries for small microcontrollers (RP2040 / RP2350 class). Every crate is `no_std`, allocation-free and `forbid(unsafe_code)`: buffers are owned by the caller, time is passed in by the caller, and nothing blocks or allocates internally.
 
-> **Staged publication.** This repository is published crate by crate as each part is completed. Parsers are **Stable**; the IPv4/TCP/DNS/DHCP/HTTP/MQTT/SNTP crates are **Experimental** while production entropy-source qualification is pending. **Do not use the Experimental crates in products yet.** TLS is not published, so the HTTP and MQTT crates are published for plaintext transports only. See [CRATES.md](CRATES.md).
+> **Staged publication.** This repository is published crate by crate as each part is completed. Parsers are **Stable**; the IPv4/TCP/DNS/DHCP/HTTP/MQTT/SNTP crates are **Experimental** while production entropy-source qualification is pending. **Do not use the Experimental crates in products yet.** The experimental TLS 1.3 client can be reviewed in this tree. Product TLS startup requires a qualified entropy source. See [CRATES.md](CRATES.md).
 
 | Crate | Status | Published | Use |
 | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ Resource-efficient, pure-Rust network protocol libraries for small microcontroll
 | [littlecore-sntp](crates/littlecore-sntp) | Experimental | repository only | SNTPv4 client with strict matching (unauthenticated time) |
 | [tinycyw43](crates/tinycyw43) | Experimental | repository only | CYW43439 host driver and [RP transport](crates/tinycyw43-rp), [network](crates/tinycyw43-lcn) and [Embassy adapters](crates/tinycyw43-embassy-net) |
 | [tinyble](crates/tinyble) | Experimental | repository only | LE host, [borrowed HCI bridge](crates/tinycyw43-hci) and [bt-hci adapter](crates/tinycyw43-bt-hci) |
+| [littlecore-tls](crates/littlecore-tls) | Experimental | repository only | TLS 1.3 client with SPKI pin and constrained WebPKI profiles |
 | [littlecore-netsim](crates/littlecore-netsim) | Test support | repository only | Deterministic transport simulator for tests (never a product dependency) |
 
 Six crates are on crates.io at 0.1.0: littlecore-wire, littlecore-json, littlecore-der, littlecore-uri (Stable) and littlecore-net, littlecore-http (Experimental — not for products). Each depends only on other littlecore crates and builds on its own:

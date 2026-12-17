@@ -1,0 +1,48 @@
+[package]
+name = "littlecore-tls"
+description = "Allocation-free TLS 1.3 client state machine over caller-owned buffers (RustCrypto primitives)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+publish = false
+
+[dependencies]
+littlecore-rng = { workspace = true }
+littlecore-der = { workspace = true }
+littlecore-net = { workspace = true, optional = true }
+# Cryptographic primitives (R8: never written in-house). Same digest
+# generation as littlecore-rng's HMAC_DRBG (sha2 0.11 / hmac 0.13).
+sha2 = { version = "=0.11.3", default-features = false, features = ["zeroize"] }
+hmac = { version = "=0.13.0", default-features = false, features = ["zeroize"] }
+hkdf = { version = "=0.13.0", default-features = false }
+aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "zeroize"] }
+p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic", "ecdh", "ecdsa"] }
+zeroize = { version = "=1.9.2", default-features = false }
+
+[dev-dependencies]
+littlecore-rng = { workspace = true, features = ["test-rng"] }
+
+[features]
+# Trust methods and record reduction (compile-time selection; LN3-TLS §2).
+# Profiles: nano = pin + record-limit; micro = pin + webpki + record-limit;
+# standard = webpki with full-size records. The default builds everything.
+default = ["pin", "webpki", "record-limit", "stream"]
+pin = []
+webpki = []
+record-limit = []
+# TlsStream: TinyTLS over a littlecore-net::io::NbStream (TinyTCP).
+stream = ["dep:littlecore-net"]
+nano = ["pin", "record-limit", "stream"]
+micro = ["pin", "webpki", "record-limit", "stream"]
+standard = ["webpki", "stream"]
+# Test-only entry points that accept `DeterministicRng`. Product images must
+# not enable this. The normal dependency graph is checked in CI.
+test-rng = ["littlecore-rng/test-rng"]
+
+[lints]
+workspace = true
