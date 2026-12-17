@@ -5,7 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
-publish = false
+publish = ["crates-io"]
 repository.workspace = true
 authors.workspace = true
 readme = "README.md"
@@ -41,3 +41,8 @@ todo = "deny"
 unimplemented = "deny"
 indexing_slicing = "warn"
 undocumented_unsafe_blocks = "deny"
+
+[package.metadata.docs.rs]
+features = ["rp2040"]
+default-target = "thumbv6m-none-eabi"
+targets = []

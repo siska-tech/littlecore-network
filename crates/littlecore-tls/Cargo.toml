@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 readme = "README.md"
 include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 littlecore-rng = { workspace = true }

@@ -10,7 +10,7 @@ authors.workspace = true
 readme = "README.md"
 keywords = ["rng", "no-std", "embedded"]
 categories = ["no-std::no-alloc", "embedded"]
-publish = false
+publish = ["crates-io"]
 include = ["src/**", "tests/**", "Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 [dependencies]
