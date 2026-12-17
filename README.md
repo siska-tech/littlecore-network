@@ -12,16 +12,16 @@ Pure-Rust, allocation-free networking for small microcontrollers. The core libra
 | [littlecore-uri](crates/littlecore-uri) | Stable | [crates.io](https://crates.io/crates/littlecore-uri) · [docs](https://docs.rs/littlecore-uri) | RFC 3986 parser, normalization, reference resolution, destination policy |
 | [littlecore-rng](crates/littlecore-rng) | Experimental | [0.1.0](https://crates.io/crates/littlecore-rng/0.1.0) · [docs.rs](https://docs.rs/littlecore-rng/0.1.0) | HMAC_DRBG (SHA-256), entropy health tests and the `QualifiedRng` type contract |
 | [littlecore-net](crates/littlecore-net) | Experimental | [crates.io](https://crates.io/crates/littlecore-net) · [docs](https://docs.rs/littlecore-net) | Ethernet, ARP, IPv4 (no fragments), ICMP echo, UDP |
-| [littlecore-tcp](crates/littlecore-tcp) | Experimental | repository only | RFC 9293 TCP state machine over caller-owned buffers |
-| [littlecore-dns](crates/littlecore-dns) | Experimental | repository only | DNS stub resolver (A records) with strict matching and rebinding protection |
-| [littlecore-dhcp](crates/littlecore-dhcp) | Experimental | repository only | DHCPv4 client (lease, renew, rebind) |
-| [littlecore-stack](crates/littlecore-stack) | Experimental | repository only | Fixed-capacity composition of the crates above |
+| [littlecore-tcp](crates/littlecore-tcp) | Experimental | [0.1.0](https://crates.io/crates/littlecore-tcp/0.1.0) · [docs.rs](https://docs.rs/littlecore-tcp/0.1.0) | RFC 9293 TCP state machine over caller-owned buffers |
+| [littlecore-dns](crates/littlecore-dns) | Experimental | [0.1.0](https://crates.io/crates/littlecore-dns/0.1.0) · [docs.rs](https://docs.rs/littlecore-dns/0.1.0) | DNS stub resolver (A records) with strict matching and rebinding protection |
+| [littlecore-dhcp](crates/littlecore-dhcp) | Experimental | [0.1.0](https://crates.io/crates/littlecore-dhcp/0.1.0) · [docs.rs](https://docs.rs/littlecore-dhcp/0.1.0) | DHCPv4 client (lease, renew, rebind) |
+| [littlecore-stack](crates/littlecore-stack) | Experimental | [0.1.0](https://crates.io/crates/littlecore-stack/0.1.0) · [docs.rs](https://docs.rs/littlecore-stack/0.1.0) | Fixed-capacity composition of the crates above |
 | [littlecore-http](crates/littlecore-http) | Experimental | [crates.io](https://crates.io/crates/littlecore-http) · [docs](https://docs.rs/littlecore-http) | HTTP/1.1 client: strict incremental response decoder, borrowed bodies |
-| [littlecore-mqtt](crates/littlecore-mqtt) | Experimental | repository only | MQTT 3.1.1 client (optional 5.0 subset), QoS 0/1/2 session |
-| [littlecore-sntp](crates/littlecore-sntp) | Experimental | repository only | SNTPv4 client with strict matching (unauthenticated time) |
+| [littlecore-mqtt](crates/littlecore-mqtt) | Experimental | [0.1.0](https://crates.io/crates/littlecore-mqtt/0.1.0) · [docs.rs](https://docs.rs/littlecore-mqtt/0.1.0) | MQTT 3.1.1 client (optional 5.0 subset), QoS 0/1/2 session |
+| [littlecore-sntp](crates/littlecore-sntp) | Experimental | [0.1.0](https://crates.io/crates/littlecore-sntp/0.1.0) · [docs.rs](https://docs.rs/littlecore-sntp/0.1.0) | SNTPv4 client with strict matching (unauthenticated time) |
 | [tinycyw43](crates/tinycyw43) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43/0.1.0) · [docs.rs](https://docs.rs/tinycyw43/0.1.0) | CYW43439 Wi-Fi and Bluetooth controller driver; firmware supplied separately |
 | [tinycyw43-rp](crates/tinycyw43-rp) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-rp/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-rp/0.1.0) | PIO gSPI and DMA transport on RP2040 and RP2350 |
-| [tinycyw43-lcn](crates/tinycyw43-lcn) | Experimental | repository only | LittleCore stack adapter |
+| [tinycyw43-lcn](crates/tinycyw43-lcn) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-lcn/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-lcn/0.1.0) | LittleCore stack adapter |
 | [tinycyw43-embassy-net](crates/tinycyw43-embassy-net) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-embassy-net/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-embassy-net/0.1.0) | Embassy network adapter |
 | [tinyble](crates/tinyble) | Experimental | [0.1.0](https://crates.io/crates/tinyble/0.1.0) · [docs.rs](https://docs.rs/tinyble/0.1.0) | Basic Bluetooth LE host |
 | [tinycyw43-hci](crates/tinycyw43-hci) | Experimental | [0.1.0](https://crates.io/crates/tinycyw43-hci/0.1.0) · [docs.rs](https://docs.rs/tinycyw43-hci/0.1.0) | Borrowed HCI port for TinyBLE |
