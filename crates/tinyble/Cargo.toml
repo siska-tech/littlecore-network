@@ -1,0 +1,34 @@
+[package]
+name = "tinyble"
+autotests = false
+description = "Resource-efficient, controller-independent pure Rust BLE host core over standard HCI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[dependencies]
+littlecore-rng = { workspace = true }
+# SMP crypto: RustCrypto, the same aes / p256 versions as LittleCore-Network
+# (aes 0.9.4 via aes-gcm 0.11.1, p256 0.14.0); cmac is the RustCrypto
+# AES-CMAC on the same cipher 0.5 stack (not used by LittleCore-Network).
+aes = { version = "=0.9.4", default-features = false }
+cmac = { version = "=0.8.0", default-features = false }
+p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic", "ecdh"] }
+
+[dev-dependencies]
+proptest = { version = "=1.11.0", default-features = false, features = ["alloc", "no_std"] }
+
+[[test]]
+name = "host"
+
+[[test]]
+name = "tb1"
+
+[lints]
+workspace = true

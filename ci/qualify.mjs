@@ -21,7 +21,7 @@ function capture(program, ...args) {
 const product = ['littlecore-wire', 'littlecore-json', 'littlecore-der', 'littlecore-uri', 'littlecore-rng',
   'littlecore-net', 'littlecore-tcp', 'littlecore-dns', 'littlecore-dhcp', 'littlecore-stack',
   'littlecore-http', 'littlecore-mqtt', 'littlecore-sntp',
-  'tinycyw43', 'tinycyw43-lcn', 'tinycyw43-embassy-net'];
+  'tinycyw43', 'tinycyw43-lcn', 'tinycyw43-embassy-net', 'tinyble', 'tinycyw43-hci', 'tinycyw43-bt-hci'];
 const targets = ['thumbv6m-none-eabi', 'thumbv8m.main-none-eabi'];
 
 run('rustc', '-Vv');

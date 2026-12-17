@@ -1,0 +1,27 @@
+[package]
+name = "tinycyw43-hci"
+description = "Borrowed HCI port over TinyCYW43's Bluetooth slots; implements TinyBLE's Hci trait without copies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[features]
+default = ["tinyble"]
+# TinyBLE's `io::Hci` for a bound port.
+tinyble = ["dep:tinyble"]
+
+[dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0" }
+tinyble = { path = "../tinyble", version = "0.1.0", optional = true }
+
+[dev-dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0", features = ["mock"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,30 @@
+[package]
+name = "tinycyw43-bt-hci"
+description = "bt-hci 0.8 Transport over TinyCYW43's HCI port, so TrouBLE 0.6 can run on the TinyCYW43 driver core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+authors.workspace = true
+readme = "README.md"
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "NOTICE.md", "LICENSE-*"]
+
+[dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0" }
+tinycyw43-hci = { path = "../tinycyw43-hci", version = "0.1.0", default-features = false }
+# bt-hci 0.8.1 is the version trouble-host 0.6.0 (the TC0 baseline) uses;
+# trouble-host 0.7+ moved to bt-hci 0.10 (see the crate docs).
+bt-hci = { version = "=0.8.1", default-features = false }
+embassy-sync = { version = "=0.7.2", default-features = false }
+embedded-io = { version = "=0.7.1", default-features = false }
+
+[dev-dependencies]
+tinycyw43 = { path = "../tinycyw43", version = "0.1.0", features = ["mock"] }
+embassy-futures = "=0.1.2"
+# Host tests only: a std critical-section implementation for embassy-sync.
+critical-section = { version = "=1.2.0", features = ["std"] }
+
+[lints]
+workspace = true

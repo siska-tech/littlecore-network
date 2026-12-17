@@ -20,6 +20,7 @@ Resource-efficient, pure-Rust network protocol libraries for small microcontroll
 | [littlecore-mqtt](crates/littlecore-mqtt) | Experimental | repository only | MQTT 3.1.1 client (optional 5.0 subset), QoS 0/1/2 session |
 | [littlecore-sntp](crates/littlecore-sntp) | Experimental | repository only | SNTPv4 client with strict matching (unauthenticated time) |
 | [tinycyw43](crates/tinycyw43) | Experimental | repository only | CYW43439 host driver and [RP transport](crates/tinycyw43-rp), [network](crates/tinycyw43-lcn) and [Embassy adapters](crates/tinycyw43-embassy-net) |
+| [tinyble](crates/tinyble) | Experimental | repository only | LE host, [borrowed HCI bridge](crates/tinycyw43-hci) and [bt-hci adapter](crates/tinycyw43-bt-hci) |
 | [littlecore-netsim](crates/littlecore-netsim) | Test support | repository only | Deterministic transport simulator for tests (never a product dependency) |
 
 Six crates are on crates.io at 0.1.0: littlecore-wire, littlecore-json, littlecore-der, littlecore-uri (Stable) and littlecore-net, littlecore-http (Experimental — not for products). Each depends only on other littlecore crates and builds on its own:

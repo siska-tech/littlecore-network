@@ -1,5 +1,9 @@
 # Changelog
 
+## TinyBLE (Experimental)
+
+- Add the LE host and the TinyCYW43 HCI adapters. The SMP state machine requires qualified randomness in library builds.
+
 ## TinyCYW43 (Experimental)
 
 - Add the CYW43439 driver, RP PIO/DMA transport, LittleCore stack adapter and Embassy network adapter. Supply firmware and board configuration separately.

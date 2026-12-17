@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/tinyble",
+    "crates/tinycyw43-hci",
+    "crates/tinycyw43-bt-hci",
     "crates/tinycyw43",
     "crates/tinycyw43-rp",
     "crates/tinycyw43-lcn",
